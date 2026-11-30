@@ -1,7 +1,74 @@
-(() => {
+
+(async () => {
   'use strict';
+
   const $ = id => document.getElementById(id);
-  const DATA_KEY = 'qurio_challenges_v1'; // Giữ tiến độ khi cập nhật từ phiên bản trước.
+
+  
+  // Xác thực tài khoản trước khi tải dữ liệu cá nhân
+  let DATA_KEY = null;
+
+  try {
+    // Nếu file xác thực đang được tải, chờ tải xong
+    if (
+      typeof window.QurioAuth?.me !== 'function' &&
+      window.__qgAuthLoading
+    ) {
+      await window.__qgAuthLoading;
+    }
+
+    // Nếu chưa có, tải chung.js từ thư mục Chung
+    if (typeof window.QurioAuth?.me !== 'function') {
+      const globalScript = document.querySelector(
+        'script[src*="qurio-global.js"]'
+      );
+
+      if (!globalScript) {
+        throw new Error('Không tìm thấy file dùng chung.');
+      }
+
+      const authURL = new URL(
+        'chung.js',
+        globalScript.src
+      ).href;
+
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = authURL;
+        script.onload = resolve;
+        script.onerror = () =>
+          reject(new Error('Không tải được chung.js.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    if (typeof window.QurioAuth?.me !== 'function') {
+      throw new Error('Xác thực chưa sẵn sàng.');
+    }
+
+    const result = await window.QurioAuth.me();
+    const user = result?.user || result;
+
+    if (!user?.id) {
+      throw new Error('Không xác định được tài khoản.');
+    }
+
+    // Khóa dữ liệu riêng cho mỗi tài khoản
+    DATA_KEY = 'qurio_challenges_v2:user:' +
+      encodeURIComponent(String(user.id));
+
+  } catch (error) {
+    console.error('Qurio Challenge:', error);
+
+    alert(
+      'Không thể xác thực tài khoản. ' +
+      'Vui lòng đăng nhập rồi thử lại.'
+    );
+
+    return;
+  }
+
+
   const questions = window.QurioBankEngine?.all() || (Array.isArray(window.QURIO_CHALLENGE_BANK) ? window.QURIO_CHALLENGE_BANK : []);
   const groups = [
     {id:'all',label:'Tất cả'}, {id:'featured',label:'✨ Nổi bật'},

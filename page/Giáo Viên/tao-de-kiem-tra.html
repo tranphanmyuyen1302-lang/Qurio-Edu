@@ -252,11 +252,27 @@ body{background:linear-gradient(160deg,#faf8ff,#fdfbff 56%,#f5f9ff)}
 <div class="overlay hide" id="overlay" role="presentation"><div aria-labelledby="dialogTitle" aria-modal="true" class="dialog" role="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button aria-label="Đóng" class="x" id="close">×</button></div><div id="dialogBody"></div></div></div>
 <div aria-live="polite" class="toast hide" id="toast" role="status"></div>
 <script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout.mountTeacher();</script><script>
-const KEY='qurio_exam_page_v2';
+
+let KEY = null;
+
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let exams=[];try{exams=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(exams))exams=[];}catch{exams=[];}
-const save=()=>localStorage.setItem(KEY,JSON.stringify(exams));
+
+let exams = [];
+
+const save = () => {
+  if (!KEY) {
+    throw new Error(
+      'Chưa xác thực giáo viên, không được lưu đề.'
+    );
+  }
+
+  localStorage.setItem(
+    KEY,
+    JSON.stringify(exams)
+  );
+};
+
 const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
 const subjects=['Toán','Vật lý','Hóa học','Sinh học','Tin học','Tiếng Anh','Ngữ văn','Lịch sử','Địa lý','Khác'];
 const types=[['single','Trắc nghiệm · 1 đáp án'],['multiple','Trắc nghiệm · nhiều đáp án'],['short','Trả lời ngắn'],['paragraph','Tự luận'],['truefalse','Đúng / Sai'],['dropdown','Danh sách thả xuống']];
@@ -276,14 +292,151 @@ function sync(){if(!draft)return;const title=$('bTitle');if(title){draft.title=t
 function openBuilder(id=null){editing=id;const x=exams.find(e=>e.id===id);draft=x?JSON.parse(JSON.stringify(x)):newExam();builder()}
 function redraw(){sync();builder()}
 function validate(){if(!draft.title.trim()){notice('Vui lòng nhập tên đề kiểm tra.');return false}if(!draft.questions.length){notice('Cần có ít nhất một câu hỏi.');return false}if(draft.questions.some(q=>!q.text.trim())){notice('Vui lòng nhập nội dung cho tất cả câu hỏi.');return false}if(draft.questions.some(q=>['single','multiple','truefalse','dropdown'].includes(q.type)&&(!q.correct.length||q.options.some(o=>!o.trim())))){notice('Kiểm tra các lựa chọn và đáp án đúng.');return false}return true}
-function saveDraft(){sync();if(!validate())return;const idx=exams.findIndex(x=>x.id===draft.id);if(idx>=0)exams[idx]=draft;else exams.push(draft);save();closeDialog();render();notice('Đã lưu bản nháp.');}
+
+let deletingExam = false;
+
+
+async function deleteExam(id) {
+  if (deletingExam) return;
+
+  const exam = exams.find(x => String(x.id) === String(id));
+  if (!exam) return;
+
+  if (!confirm(`Bạn có chắc muốn xóa đề "${exam.title}"?`)) {
+    return;
+  }
+
+  deletingExam = true;
+
+  // Ẩn đề ngay trên giao diện
+  exams = exams.filter(x => String(x.id) !== String(id));
+  render();
+  notice('Đang xóa đề...');
+
+  try {
+    // Xóa đề trong Google Sheets
+    const result = await window.QurioAuth.request(
+      'examCloudDelete',
+      { examId: id }
+    );
+
+    if (!result || result.ok !== true) {
+      throw new Error(result?.message || 'Không thể xóa đề.');
+    }
+
+    // Tải lại dữ liệu thật từ Google Sheets
+    const cloud = await window.QurioAuth.request(
+      'examCloudList',
+      {}
+    );
+
+    if (
+      !cloud ||
+      cloud.ok !== true ||
+      !Array.isArray(cloud.exams)
+    ) {
+      throw new Error('Không thể cập nhật danh sách đề.');
+    }
+
+    // Google Sheets là nguồn dữ liệu chính
+    exams = cloud.exams;
+    render();
+
+    notice('Đã xóa và đồng bộ danh sách đề.');
+
+  } catch (error) {
+    console.error('Qurio Exam Delete:', error);
+
+    // Nếu gặp lỗi, thử lấy lại dữ liệu từ máy chủ
+    try {
+      const cloud = await window.QurioAuth.request(
+        'examCloudList',
+        {}
+      );
+
+      if (cloud?.ok === true && Array.isArray(cloud.exams)) {
+        exams = cloud.exams;
+        render();
+      }
+    } catch (syncError) {
+      console.error('Qurio Exam Sync:', syncError);
+    }
+
+    notice('Kiểm tra thao tác xóa: ' + error.message);
+
+  } finally {
+    deletingExam = false;
+  }
+}
+
+
+async function saveDraft() {
+  sync();
+
+  if (!validate()) return;
+
+  const button = $('saveDraft');
+  if (button?.disabled) return;
+
+  const examToSave = {
+    ...draft,
+    status: 'draft'
+  };
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = '⏳ Đang lưu...';
+  }
+
+  try {
+    const result = await window.QurioAuth.request(
+      'examCloudSave',
+      { exam: examToSave }
+    );
+
+    if (!result || result.ok !== true) {
+      throw new Error(
+        result?.message || 'Không lưu được đề.'
+      );
+    }
+
+    const index = exams.findIndex(
+      x => x.id === examToSave.id
+    );
+
+    if (index >= 0) {
+      exams[index] = examToSave;
+    } else {
+      exams.push(examToSave);
+    }
+
+    closeDialog();
+    render();
+
+    notice('Đã lưu đề vào Google Sheets.');
+
+  } catch (error) {
+    console.error('Qurio Exam Save:', error);
+    notice('Lưu đề thất bại: ' + error.message);
+
+  } finally {
+    if (button?.isConnected) {
+      button.disabled = false;
+      button.textContent = '💾 Lưu bản nháp';
+    }
+  }
+}
+
 function previewExam(){sync();const body=`<div class="builder-paper"><div class="builder-top"><h3>${esc(draft.title||'Bài kiểm tra chưa đặt tên')}</h3><p>${esc(draft.description||'Kiểm tra nội dung trước khi duyệt')}</p></div>${draft.questions.map((q,i)=>`<div class="preview-card"><h3>${i+1}. ${esc(q.text||'(Chưa nhập câu hỏi)')} <span class="required-pill">${q.points} điểm</span></h3>${q.type==='paragraph'?`<div class="student-submission"><span class="submission-label">📚 Học sinh sẽ trả lời theo hình thức:</span>${q.submissionMode!=='file'?`<div class="field"><label>Nhập bài làm</label><textarea placeholder="Học sinh viết câu trả lời tại đây..."></textarea></div>`:''}${q.submissionMode==='file'||q.submissionMode==='both'?`<label class="student-drop">📎 Tải ảnh bài làm hoặc file PDF <input class="student-essay-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" multiple data-question-id="${q.id}"><small>JPG · PNG · WEBP · PDF · tối đa 3 tệp, 10 MB/tệp</small></label><div class="student-file-list" data-file-list="${q.id}">Chưa chọn tệp</div>`:''}</div>`:q.type==='short'?`<div class="field"><input placeholder="Học sinh nhập câu trả lời ngắn"></div>`:q.options.map(o=>`<div class="preview-option">${q.type==='multiple'?'☐':'◯'} &nbsp; ${esc(o)}</div>`).join('')}</div>`).join('')}<div class="dialog-actions"><button class="btn primary" id="backBuilder">← Quay lại chỉnh sửa</button></div></div>`;openDialog('Xem trước bài kiểm tra',body)}
 function viewExam(id){const x=exams.find(v=>v.id===id);if(!x)return;draft=JSON.parse(JSON.stringify(x));editing=id;previewExam()}
 function pdfModal(){openDialog('Tạo đề từ tài liệu PDF',`<div class="builder-paper"><div class="builder-top"><h3>📄 Chuyển PDF thành bài kiểm tra</h3><p>AI phân tích tài liệu và tự nhận diện câu hỏi, đáp án, dạng câu hỏi có trong file.</p></div><div class="builder-info"><label class="pdf-drop" for="pdfFile"><span class="upload-emoji">📂</span><strong id="pdfFileName">Nhấn để chọn tài liệu PDF</strong><small>Hỗ trợ PDF tối đa 10 MB · Không cần nhập số câu dự kiến</small><input type="file" id="pdfFile" accept=".pdf,application/pdf"></label><div class="pdf-steps"><div class="pdf-step"><b>① 📖</b>AI đọc nội dung PDF</div><div class="pdf-step"><b>② ✨</b>Nhận diện câu hỏi và đáp án</div><div class="pdf-step"><b>③ 📝</b>Giáo viên kiểm tra và duyệt đề</div></div><div class="dialog-actions"><button class="btn primary" id="pdfProcess">✨ Phân tích tài liệu</button></div></div></div>`)}
 function aiModal(){openDialog('Tạo đề bằng AI',`<div class="builder-paper"><div class="builder-top"><h3>✨ AI Exam Studio</h3><p>Biên soạn đề từ chủ đề học hoặc từ bản đặc tả / ma trận kiểm tra của giáo viên.</p></div><div class="builder-info"><div class="ai-source-switch"><label class="ai-source"><input type="radio" name="aiSource" value="topic" checked><span>✍️ Theo chủ đề</span></label><label class="ai-source"><input type="radio" name="aiSource" value="spec"><span>📑 Theo đặc tả / ma trận đề</span></label></div><div id="aiTopicFields"><div class="form-grid"><div class="field"><label>Môn học</label><select id="aiSubject">${subjects.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="field"><label>Chủ đề</label><input id="aiTopic" placeholder="Ví dụ: Dao động điều hòa"></div><div class="field"><label>Số câu hỏi</label><input id="aiCount" type="number" min="1" max="100" value="20"></div><div class="field"><label>Mức độ</label><select id="aiLevel"><option>Hỗn hợp</option><option>Nhận biết</option><option>Thông hiểu</option><option>Vận dụng</option></select></div></div></div><div id="aiSpecFields" class="hide"><div class="spec-intro"><span>📋</span><div><b>Tạo đề bám sát bản đặc tả</b><p>Đọc nội dung đặc tả và dùng AI tạo câu hỏi tham khảo. Giáo viên kiểm tra lại số câu và mức độ theo ma trận trước khi duyệt.</p></div></div><div class="field"><label>Tải bản đặc tả / ma trận đề</label><label class="spec-drop" for="aiSpecFile"><span>☁️</span><strong id="aiSpecFileName">Chọn PDF, Word hoặc file văn bản</strong><small>PDF · DOCX · TXT · tối đa 10 MB</small><input type="file" id="aiSpecFile" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"></label><div id="aiSpecParseInfo" role="status" aria-live="polite" style="font-size:12px;padding:9px 3px;color:#7153b4">File Word sẽ được đọc trực tiếp trên trình duyệt trước khi tạo đề.</div></div><div class="field"><label>Hoặc dán nội dung đặc tả</label><textarea id="aiSpecText" rows="5" placeholder="Ví dụ: Chương 2 – Điện trường; 40% nhận biết, 30% thông hiểu, 30% vận dụng; 12 câu trắc nghiệm, 2 câu tự luận..."> </textarea></div><div class="form-grid"><div class="field"><label>Môn học</label><select id="aiSpecSubject">${subjects.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="field"><label>Khối lớp</label><select id="aiSpecGrade"><option>10</option><option selected>11</option><option>12</option></select></div><div class="field"><label>Số câu dự kiến</label><input id="aiSpecCount" type="number" min="1" max="60" value="20"></div></div><div class="spec-process"><div><span>①</span> Đọc đặc tả</div><div><span>②</span> Phân tích ma trận</div><div><span>③</span> Tạo đề và đáp án</div><div><span>④</span> Giáo viên duyệt</div></div></div><div class="dialog-actions"><button class="btn primary" id="aiStart">✨ Tạo đề bằng AI</button></div></div></div>`)}
 function selectedAiMode(){return document.querySelector('input[name="aiSource"]:checked')?.value||'topic'}
 function validateSpecInput(){const file=$('aiSpecFile')?.files?.[0];const text=$('aiSpecText')?.value.trim();if(!file&&!text){notice('Hãy tải bản đặc tả hoặc dán nội dung đặc tả.');return false;}if(file){if(!/\.(pdf|docx|txt)$/i.test(file.name)){notice('Bản đặc tả chỉ hỗ trợ PDF, DOCX hoặc TXT.');return false;}if(file.size>10*1024*1024){notice('Bản đặc tả vượt giới hạn 10 MB.');return false;}}return true;}
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.action;if(a==='manual')openBuilder();if(a==='pdf')pdfModal();if(a==='ai')aiModal();if(t.id==='addQuestion'){sync();draft.questions.push(newQuestion());builder()}if(t.id==='saveDraft')saveDraft();if(t.id==='preview')previewExam();if(t.id==='backBuilder')builder();if(t.id==='pdfProcess'){const f=$('pdfFile').files[0];if(!f)return notice('Vui lòng chọn file PDF.');if(!f.name.toLowerCase().endsWith('.pdf')||f.size>10*1024*1024)return notice('Chỉ chấp nhận PDF không quá 10 MB.');processWithIntegration('pdf', {file:f})}if(t.id==='aiStart'){if(selectedAiMode()==='spec'){if(validateSpecInput())processWithIntegration('spec', {file:$('aiSpecFile')?.files?.[0]||null, text:$('aiSpecText')?.value.trim()||'', subject:$('aiSpecSubject')?.value, grade:$('aiSpecGrade')?.value, count:Number($('aiSpecCount')?.value||20)})}else processWithIntegration('topic', {subject:$('aiSubject')?.value, topic:$('aiTopic')?.value, count:Number($('aiCount')?.value), level:$('aiLevel')?.value});}const id=t.dataset.view;if(id)viewExam(id);if(t.dataset.edit)openBuilder(t.dataset.edit);if(t.dataset.delete){const x=exams.find(v=>v.id===t.dataset.delete);if(x&&confirm('Xóa đề "'+x.title+'"?')){exams=exams.filter(v=>v.id!==x.id);save();render();notice('Đã xóa đề.')}}if(t.dataset.addOption){sync();const q=draft.questions.find(q=>q.id===t.dataset.addOption);if(q&&q.options.length<12){q.options.push('Lựa chọn '+(q.options.length+1));builder()}}if(t.dataset.removeOption){sync();const q=draft.questions.find(q=>q.id===t.dataset.removeOption),i=Number(t.dataset.index);if(q&&q.options.length>2){q.options.splice(i,1);q.correct=q.correct.filter(v=>v!==i).map(v=>v>i?v-1:v);builder()}}if(t.dataset.type){return}if(t.dataset.copy){sync();const q=draft.questions.find(q=>q.id===t.dataset.copy);if(q){const idx=draft.questions.indexOf(q);draft.questions.splice(idx+1,0,{...JSON.parse(JSON.stringify(q)),id:uid()});builder()}}if(t.dataset.remove){sync();if(draft.questions.length===1)return notice('Đề phải có ít nhất một câu hỏi.');draft.questions=draft.questions.filter(q=>q.id!==t.dataset.remove);builder()}if(t.dataset.up||t.dataset.down){sync();const id=t.dataset.up||t.dataset.down,i=draft.questions.findIndex(q=>q.id===id),j=i+(t.dataset.up?-1:1);if(j>=0&&j<draft.questions.length){[draft.questions[i],draft.questions[j]]=[draft.questions[j],draft.questions[i]];builder()}}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.action;if(a==='manual')openBuilder();if(a==='pdf')pdfModal();if(a==='ai')aiModal();if(t.id==='addQuestion'){sync();draft.questions.push(newQuestion());builder()}if(t.id==='saveDraft')saveDraft();if(t.id==='preview')previewExam();if(t.id==='backBuilder')builder();if(t.id==='pdfProcess'){const f=$('pdfFile').files[0];if(!f)return notice('Vui lòng chọn file PDF.');if(!f.name.toLowerCase().endsWith('.pdf')||f.size>10*1024*1024)return notice('Chỉ chấp nhận PDF không quá 10 MB.');processWithIntegration('pdf', {file:f})}if(t.id==='aiStart'){if(selectedAiMode()==='spec'){if(validateSpecInput())processWithIntegration('spec', {file:$('aiSpecFile')?.files?.[0]||null, text:$('aiSpecText')?.value.trim()||'', subject:$('aiSpecSubject')?.value, grade:$('aiSpecGrade')?.value, count:Number($('aiSpecCount')?.value||20)})}else processWithIntegration('topic', {subject:$('aiSubject')?.value, topic:$('aiTopic')?.value, count:Number($('aiCount')?.value), level:$('aiLevel')?.value});}const id=t.dataset.view;if(id)viewExam(id);if(t.dataset.edit)openBuilder(t.dataset.edit);
+if (t.dataset.delete) {
+  deleteExam(t.dataset.delete);
+}if(t.dataset.addOption){sync();const q=draft.questions.find(q=>q.id===t.dataset.addOption);if(q&&q.options.length<12){q.options.push('Lựa chọn '+(q.options.length+1));builder()}}if(t.dataset.removeOption){sync();const q=draft.questions.find(q=>q.id===t.dataset.removeOption),i=Number(t.dataset.index);if(q&&q.options.length>2){q.options.splice(i,1);q.correct=q.correct.filter(v=>v!==i).map(v=>v>i?v-1:v);builder()}}if(t.dataset.type){return}if(t.dataset.copy){sync();const q=draft.questions.find(q=>q.id===t.dataset.copy);if(q){const idx=draft.questions.indexOf(q);draft.questions.splice(idx+1,0,{...JSON.parse(JSON.stringify(q)),id:uid()});builder()}}if(t.dataset.remove){sync();if(draft.questions.length===1)return notice('Đề phải có ít nhất một câu hỏi.');draft.questions=draft.questions.filter(q=>q.id!==t.dataset.remove);builder()}if(t.dataset.up||t.dataset.down){sync();const id=t.dataset.up||t.dataset.down,i=draft.questions.findIndex(q=>q.id===id),j=i+(t.dataset.up?-1:1);if(j>=0&&j<draft.questions.length){[draft.questions[i],draft.questions[j]]=[draft.questions[j],draft.questions[i]];builder()}}});
 document.addEventListener('change',e=>{if(e.target.dataset.type){sync();const q=draft.questions.find(q=>q.id===e.target.dataset.type);if(q){q.type=e.target.value;q.options=q.type==='truefalse'?['Đúng','Sai']:['Lựa chọn 1','Lựa chọn 2'];q.correct=[];builder()}}if(e.target.id==='pdfFile'){$('pdfFileName').textContent=e.target.files[0]?.name||'Nhấn để chọn tài liệu PDF'}if(e.target.name==='aiSource'){const spec=e.target.value==='spec';$('aiSpecFields')?.classList.toggle('hide',!spec);$('aiTopicFields')?.classList.toggle('hide',spec);if($('aiStart'))$('aiStart').textContent=spec?'✨ Phân tích đặc tả & tạo đề':'✨ Tạo đề bằng AI';}if(e.target.id==='aiSpecFile'){$('aiSpecFileName').textContent=e.target.files[0]?.name||'Chọn PDF, Word hoặc file văn bản';}if(e.target.dataset.submission){sync();const q=draft.questions.find(x=>x.id===e.target.dataset.submission);if(q){q.submissionMode=e.target.value;q.allowFileUpload=e.target.value!=='typed';builder();}}if(e.target.matches('.student-essay-file')){const files=[...e.target.files];const display=document.querySelector(`[data-file-list="${e.target.dataset.questionId}"]`);if(files.length>3||files.some(f=>f.size>10*1024*1024)||files.some(f=>!(/\.(jpe?g|png|webp|pdf)$/i).test(f.name))){e.target.value='';if(display)display.textContent='Tệp không hợp lệ. Chỉ nhận tối đa 3 ảnh/PDF, mỗi tệp tối đa 10 MB.';return notice('Hãy chọn tối đa 3 ảnh/PDF, mỗi tệp ≤ 10 MB.');}if(display)display.textContent=files.length?files.map(f=>`✓ ${f.name}`).join(' · '):'Chưa chọn tệp';}});
 
 // Điểm tích hợp cho backend Qurio, giữ nguyên giao diện khi thay đổi nguồn dữ liệu.
@@ -326,7 +479,119 @@ async function processWithIntegration(mode, payload) {
     }
 }
 
-$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('create').onclick=()=>openBuilder();$('close').onclick=closeDialog;$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeDialog()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').classList.contains('hide'))closeDialog()});render();
+
+$('search').addEventListener('input', render);
+$('filter').addEventListener('change', render);
+$('create').onclick = () => openBuilder();
+$('close').onclick = closeDialog;
+
+$('overlay').addEventListener('click', e => {
+  if (e.target === $('overlay')) closeDialog();
+});
+
+document.addEventListener('keydown', e => {
+  if (
+    e.key === 'Escape' &&
+    !$('overlay').classList.contains('hide')
+  ) {
+    closeDialog();
+  }
+});
+
+// Khóa thao tác khi chưa xác thực
+const examActionButtons = [
+  ...document.querySelectorAll(
+    '.method, #create, #search, #filter, [data-action="manual"]'
+  )
+];
+
+examActionButtons.forEach(el => {
+  el.disabled = true;
+});
+
+$('examRows').innerHTML =
+  '<tr><td colspan="6">Đang tải đề kiểm tra...</td></tr>';
+
+// Xác thực trước khi đọc dữ liệu
+window.addEventListener('load', async () => {
+  try {
+    if (window.__qgAuthLoading) {
+      await window.__qgAuthLoading;
+    }
+
+    if (typeof window.QurioAuth?.me !== 'function') {
+      throw new Error(
+        'Hệ thống đăng nhập chưa sẵn sàng.'
+      );
+    }
+
+    const result = await window.QurioAuth.me();
+    const user = result?.user || result;
+
+    if (!user?.id) {
+      throw new Error(
+        'Không xác định được giáo viên đăng nhập.'
+      );
+    }
+
+    // Mỗi giáo viên có khóa riêng
+    KEY =
+      'qurio_exam_page_v3:teacher:' +
+      encodeURIComponent(String(user.id));
+
+    // Chỉ đọc đề của giáo viên hiện tại
+    
+    // Tải đề từ Google Sheets
+    const cloudResult = await window.QurioAuth.request(
+      'examCloudList',
+      {}
+    );
+
+    if (
+      !cloudResult ||
+      cloudResult.ok !== true ||
+      !Array.isArray(cloudResult.exams)
+    ) {
+      throw new Error(
+        cloudResult?.message ||
+        'Không tải được danh sách đề kiểm tra.'
+      );
+    }
+
+    exams = cloudResult.exams;
+
+    console.log(
+      'Qurio: Đã tải ' + exams.length +
+      ' đề kiểm tra từ Google Sheets.'
+    );
+
+
+    // Hiển thị danh sách đề riêng
+    render();
+
+    // Cho phép sử dụng các chức năng
+    examActionButtons.forEach(el => {
+      el.disabled = false;
+    });
+
+    console.info(
+      'Qurio: Đã tải đề riêng của giáo viên.'
+    );
+
+  } catch (error) {
+    console.error('Qurio Exams:', error);
+
+    $('examRows').innerHTML =
+      '<tr><td colspan="6">' +
+      'Không thể tải đề kiểm tra.' +
+      '</td></tr>';
+
+    alert(
+      'Không thể tải đề kiểm tra: ' +
+      error.message
+    );
+  }
+});
 
 </script>
 <script>
@@ -502,6 +767,8 @@ document.addEventListener("DOMContentLoaded", () => {
 <script defer src="../../Chung/chung.js"></script><script defer src="../../Chung/qurio-connect.js"></script><script defer src="../../Chung/qurio-exam-spec.js?v=spec20261120"></script>
 <!-- Đăng nhập và tài khoản dùng chung trên toàn bộ Qurio -->
 <script src="../../Chung/qurio-account-ui.js"></script>
-<script src="../../Chung/qurio-teacher-exam-link.js"></script>
+
+<script src="../../Chung/qurio-teacher-exam-link.js?v=20261130-03"></script>
+
 </body>
 </html>

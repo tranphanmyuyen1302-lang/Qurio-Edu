@@ -252,11 +252,38 @@ body{background:linear-gradient(160deg,#faf8ff,#fdfbff 56%,#f5f9ff)}
 <div class="overlay hide" id="overlay" role="presentation"><div aria-labelledby="dialogTitle" aria-modal="true" class="dialog" role="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button aria-label="Đóng" class="x" id="close">×</button></div><div id="dialogBody"></div></div></div>
 <div aria-live="polite" class="toast hide" id="toast" role="status"></div>
 <script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout.mountTeacher();</script><script>
-const KEY='qurio_exam_page_v2';
-const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let exams=[];try{exams=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(exams))exams=[];}catch{exams=[];}
-const save=()=>localStorage.setItem(KEY,JSON.stringify(exams));
+
+/* QURIO - LƯU ĐỀ RIÊNG THEO GIÁO VIÊN */
+
+let KEY = null;
+let exams = [];
+
+const $ = id => document.getElementById(id);
+
+const esc = v => String(v ?? '').replace(
+  /[&<>"']/g,
+  c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c])
+);
+
+const save = () => {
+  if (!KEY) {
+    throw new Error(
+      'Chưa xác thực tài khoản giáo viên.'
+    );
+  }
+
+  localStorage.setItem(
+    KEY,
+    JSON.stringify(exams)
+  );
+};
+
 const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
 const subjects=['Toán','Vật lý','Hóa học','Sinh học','Tin học','Tiếng Anh','Ngữ văn','Lịch sử','Địa lý','Khác'];
 const types=[['single','Trắc nghiệm · 1 đáp án'],['multiple','Trắc nghiệm · nhiều đáp án'],['short','Trả lời ngắn'],['paragraph','Tự luận'],['truefalse','Đúng / Sai'],['dropdown','Danh sách thả xuống']];
@@ -300,6 +327,7 @@ async function processWithIntegration(mode, payload) {
     try {
         const result = await handler(payload);
         if (!result || !Array.isArray(result.questions) || result.questions.length === 0) {
+          
             notice('Không nhận được câu hỏi hợp lệ.');
             return;
         }
@@ -326,7 +354,71 @@ async function processWithIntegration(mode, payload) {
     }
 }
 
-$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('create').onclick=()=>openBuilder();$('close').onclick=closeDialog;$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeDialog()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').classList.contains('hide'))closeDialog()});render();
+$('search').addEventListener('input',render);$('filter').addEventListener('change',render);$('create').onclick=()=>openBuilder();$('close').onclick=closeDialog;$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeDialog()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').classList.contains('hide'))closeDialog()});
+
+/* QURIO - TÁCH ĐỀ THEO TÀI KHOẢN GIÁO VIÊN */
+
+async function initTeacherExams() {
+  const buttons = document.querySelectorAll(
+    '#create, .method, [data-action="manual"]'
+  );
+
+  // Chặn thao tác khi chưa xác thực
+  buttons.forEach(btn => btn.disabled = true);
+
+  try {
+    if (typeof window.QurioAuth?.me !== 'function') {
+      throw new Error(
+        'Không tải được hệ thống xác thực.'
+      );
+    }
+
+    const user = await window.QurioAuth.me();
+
+    const role = String(user?.role || '')
+      .trim()
+      .toLowerCase();
+
+    if (
+      !user?.id ||
+      !['teacher', 'gv'].includes(role)
+    ) {
+      throw new Error(
+        'Chỉ tài khoản giáo viên mới được tạo đề.'
+      );
+    }
+
+    // Tạo khóa riêng cho giáo viên đang đăng nhập
+    KEY = 'qurio_exam_page_v3:teacher:' +
+      encodeURIComponent(String(user.id));
+
+    // Đọc danh sách đề riêng của giáo viên
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) || '[]'
+    );
+
+    exams = Array.isArray(saved) ? saved : [];
+
+    render();
+
+    buttons.forEach(btn => btn.disabled = false);
+
+  } catch (error) {
+    KEY = null;
+    exams = [];
+    render();
+
+    console.error('Qurio Teacher Exams:', error);
+    notice(error.message);
+  }
+}
+
+// Khởi tạo sau khi các script xác thực đã tải
+document.addEventListener(
+  'DOMContentLoaded',
+  initTeacherExams,
+  { once: true }
+);
 
 </script>
 <script>
