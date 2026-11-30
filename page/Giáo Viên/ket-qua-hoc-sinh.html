@@ -1846,11 +1846,69 @@ if (window.QurioLayout?.mountTeacher) {
     );
   }
 
+  
+  // ==========================================
+  // QURIO - HIỂN THỊ HỌ VÀ TÊN HỌC SINH
+  // Ưu tiên tên thật từ hồ sơ tài khoản
+  // ==========================================
+
   function studentName(a) {
-    return a.studentName ||
-      getStudent(a)?.name ||
-      "Học sinh";
+    const student = getStudent(a);
+
+    // Các trường có thể chứa họ và tên
+    const fullNameFields = [
+      student?.HoTen,
+      student?.hoTen,
+      student?.fullName,
+      student?.studentFullName,
+      student?.displayName,
+
+      a.HoTen,
+      a.hoTen,
+      a.fullName,
+      a.studentFullName,
+      a.studentDisplayName
+    ];
+
+    // Tìm họ tên hợp lệ
+    for (const value of fullNameFields) {
+      if (
+        typeof value === "string" &&
+        value.trim().length > 0
+      ) {
+        return value.trim();
+      }
+    }
+
+    // Dữ liệu cũ có thể lưu tên tại trường name
+    if (
+      typeof student?.name === "string" &&
+      student.name.trim()
+    ) {
+      return student.name.trim();
+    }
+
+    // Nếu API chưa trả về họ tên,
+    // tạm hiển thị tên đang có
+    const fallback = [
+      a.studentName,
+      student?.username,
+      a.username,
+      a.studentUsername
+    ];
+
+    for (const value of fallback) {
+      if (
+        typeof value === "string" &&
+        value.trim()
+      ) {
+        return value.trim();
+      }
+    }
+
+    return "Học sinh";
   }
+
 
   function examName(a) {
     return a.examTitle ||
