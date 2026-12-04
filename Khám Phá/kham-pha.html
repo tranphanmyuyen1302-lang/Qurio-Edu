@@ -707,25 +707,43 @@
     return window.QurioAuth.request(action, data);
   }
 
-  async function verifyStudent() {
+  let studentVerifyPending = null;
+
+async function verifyStudent() {
+  if (studentVerifyPending) {
+    return studentVerifyPending;
+  }
+
+  studentVerifyPending = (async () => {
     if (!window.QurioAuth?.me) {
-      throw new Error("Không tìm thấy phiên đăng nhập.");
+      throw new Error(
+        "Không tìm thấy phiên đăng nhập."
+      );
     }
 
     const user = await window.QurioAuth.me();
+
     const role = String(
       user?.role || user?.vaiTro || ""
     ).trim().toLowerCase();
 
-    if (!["student","hs","học sinh"].includes(role)) {
+    if (!["student", "hs", "học sinh"].includes(role)) {
       throw new Error(
         "Chức năng này chỉ dành cho học sinh."
       );
     }
 
     state.user = user;
+
     return user;
+  })();
+
+  try {
+    return await studentVerifyPending;
+  } finally {
+    studentVerifyPending = null;
   }
+}
 
   // =====================================
   // CAMERA
