@@ -1528,263 +1528,196 @@ document.getElementById('teacherBackDashboard')?.addEventListener('click',()=>{w
 <script src="../../Chung/qurio-account-ui.js"></script>
 
 <style>
-.qurio-monitor-report {
-  margin: 25px 0;
-  padding: 22px;
-  background: #fff;
-  border: 1px solid #e7defa;
-  border-radius: 18px;
-  box-shadow: 0 7px 24px #3e28700a;
-}
-
-.qurio-monitor-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 15px;
-}
-
-.qurio-monitor-head h2 {
-  margin: 0;
-  color: #302456;
-  font-size: 19px;
-}
-
-.qurio-monitor-head button {
-  background: #7047df;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  padding: 11px 16px;
-  cursor: pointer;
-}
-
-.qurio-monitor-scroll {
-  overflow-x: auto;
-}
-
-.qurio-monitor-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.qurio-monitor-table th,
-.qurio-monitor-table td {
-  text-align: left;
-  padding: 13px;
-  border-bottom: 1px solid #eee9f6;
-  white-space: normal;
-}
-
-.qurio-monitor-table th {
-  background: #f5f1ff;
-  color: #5c42ad;
-}
-
-.qurio-monitor-warn {
-  color: #b45309;
-  font-weight: 700;
-}
-
-.qurio-monitor-status {
-  font-size: 12px;
-  color: #73678c;
-  margin: 10px 0;
-}
+/* QURIO - BỘ LỌC BÁO CÁO GIÁM SÁT THEO LỚP */
+.qurio-monitor-report{margin:25px 0;padding:24px;background:#fff;border:1px solid #e7defa;border-radius:20px;box-shadow:0 7px 24px #3e28700a}
+.qurio-monitor-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.qurio-monitor-head h2{margin:0;color:#302456;font-size:19px}
+.qurio-monitor-head button{background:#7047df;color:#fff;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;font-weight:700}
+.qurio-monitor-head button:disabled{opacity:.6;cursor:wait}
+.qurio-monitor-status{font-size:12px;color:#73678c;margin:13px 0;line-height:1.7}
+.qurio-monitor-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:#faf8ff;border:1px solid #eee7fb;border-radius:14px;padding:16px;margin:15px 0}
+.qurio-monitor-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.qurio-monitor-field label{color:#554674;font-size:11px;font-weight:700}
+.qurio-monitor-field select,.qurio-monitor-field input{width:100%;min-width:0;background:#fff;border:1px solid #e4def0;border-radius:10px;padding:11px 12px;font:inherit;font-size:12px;color:#32294e}
+.qurio-monitor-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.qurio-monitor-kpi{background:#fff;border:1px solid #ede6f8;border-radius:13px;padding:15px}
+.qurio-monitor-kpi span{font-size:11px;color:#817994}.qurio-monitor-kpi strong{display:block;font-size:23px;color:#332451;margin-top:7px}
+.qurio-monitor-scroll{overflow-x:auto}.qurio-monitor-table{width:100%;min-width:740px;border-collapse:collapse;font-size:12px}
+.qurio-monitor-table th,.qurio-monitor-table td{text-align:left;padding:13px;border-bottom:1px solid #eee9f6;vertical-align:top}
+.qurio-monitor-table th{background:#f5f1ff;color:#5c42ad}.qurio-monitor-warn{color:#b45309;font-weight:700}
+.qurio-monitor-subtitle{font-size:11px;color:#837a96;margin-top:5px}.qurio-monitor-empty{text-align:center;color:#827992;padding:26px!important}
+@media(max-width:1000px){.qurio-monitor-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.qurio-monitor-report{padding:16px}.qurio-monitor-filters{grid-template-columns:1fr}.qurio-monitor-kpis{grid-template-columns:1fr}}
 </style>
-
 <script>
-(function () {
-  "use strict";
+(() => {
+  'use strict';
+  // Không làm thay đổi hệ thống giao bài và ExamGuard hiện có.
+  const assignmentRows = document.getElementById('assignmentRows');
+  const section = assignmentRows?.closest('section');
+  if (!section) { console.warn('Qurio: Không tìm thấy khu vực bài đã giao.'); return; }
+  if (document.getElementById('qurioMonitorRows')) return;
 
-  const assignmentTable = document.getElementById(
-    "assignmentRows"
-  );
-
-  const section = assignmentTable?.closest("section");
-
-  if (!section) {
-    console.warn(
-      "Không tìm thấy danh sách bài giao."
-    );
-    return;
-  }
-
-  const reportSection = document.createElement(
-    "section"
-  );
-
-  reportSection.className = "qurio-monitor-report";
-
-  reportSection.innerHTML = `
+  const panel = document.createElement('section');
+  panel.className = 'qurio-monitor-report';
+  panel.setAttribute('aria-label', 'Báo cáo giám sát bài kiểm tra');
+  panel.innerHTML = `
     <div class="qurio-monitor-head">
       <h2>📊 Báo cáo giám sát bài kiểm tra</h2>
-      <button type="button" id="qurioMonitorRefresh">
-        ↻ Làm mới
-      </button>
+      <button type="button" id="qurioMonitorRefresh">↻ Làm mới</button>
     </div>
-
-    <p class="qurio-monitor-status"
-       id="qurioMonitorStatus">
-      Đang tải dữ liệu...
-    </p>
-
+    <p class="qurio-monitor-status" id="qurioMonitorStatus" aria-live="polite">Đang tải dữ liệu...</p>
+    <div class="qurio-monitor-filters">
+      <div class="qurio-monitor-field">
+        <label for="qurioMonitorClass">Chọn lớp học</label>
+        <select id="qurioMonitorClass"><option value="">Tất cả lớp</option></select>
+      </div>
+      <div class="qurio-monitor-field">
+        <label for="qurioMonitorExam">Chọn bài kiểm tra</label>
+        <select id="qurioMonitorExam"><option value="">Tất cả bài kiểm tra</option></select>
+      </div>
+      <div class="qurio-monitor-field">
+        <label for="qurioMonitorActivity">Hoạt động giám sát</label>
+        <select id="qurioMonitorActivity">
+          <option value="">Tất cả hoạt động</option>
+          <option value="tab">Có chuyển tab</option>
+          <option value="camera">Camera gián đoạn</option>
+          <option value="none">Không ghi nhận chuyển tab/camera gián đoạn</option>
+        </select>
+      </div>
+      <div class="qurio-monitor-field">
+        <label for="qurioMonitorSearch">Tìm học sinh</label>
+        <input id="qurioMonitorSearch" type="search" placeholder="Nhập họ và tên..." autocomplete="off">
+      </div>
+    </div>
+    <div class="qurio-monitor-kpis">
+      <div class="qurio-monitor-kpi"><span>Số báo cáo</span><strong id="qurioMonitorTotal">0</strong></div>
+      <div class="qurio-monitor-kpi"><span>Có chuyển tab</span><strong id="qurioMonitorTabCount">0</strong></div>
+      <div class="qurio-monitor-kpi"><span>Camera gián đoạn</span><strong id="qurioMonitorCameraCount">0</strong></div>
+    </div>
     <div class="qurio-monitor-scroll">
-      <table class="qurio-monitor-table">
-        <thead>
-          <tr>
-            <th>Học sinh</th>
-            <th>Bài kiểm tra</th>
-            <th>Chuyển tab</th>
-            <th>Camera</th>
-            <th>Camera gián đoạn</th>
-            <th>Sự kiện cuối</th>
-          </tr>
-        </thead>
+      <table class="qurio-monitor-table"><thead><tr>
+        <th>Học sinh</th><th>Bài kiểm tra</th><th>Chuyển tab</th>
+        <th>Camera</th><th>Camera gián đoạn</th><th>Sự kiện cuối</th>
+      </tr></thead><tbody id="qurioMonitorRows"><tr><td colspan="6" class="qurio-monitor-empty">Đang tải...</td></tr></tbody></table>
+    </div>`;
+  section.insertAdjacentElement('afterend', panel);
 
-        <tbody id="qurioMonitorRows">
-          <tr>
-            <td colspan="6">Đang tải...</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-
-  section.insertAdjacentElement(
-    "afterend",
-    reportSection
-  );
-
-  const status = document.getElementById(
-    "qurioMonitorStatus"
-  );
-
-  const tbody = document.getElementById(
-    "qurioMonitorRows"
-  );
-
-  function escapeHTML(value) {
-    return String(value ?? "").replace(
-      /[&<>"']/g,
-      c => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[c])
-    );
-  }
-
+  const $ = id => document.getElementById(id);
+  const status = $('qurioMonitorStatus');
+  const tbody = $('qurioMonitorRows');
+  const classFilter = $('qurioMonitorClass');
+  const examFilter = $('qurioMonitorExam');
+  const activityFilter = $('qurioMonitorActivity');
+  const searchInput = $('qurioMonitorSearch');
+  const refreshButton = $('qurioMonitorRefresh');
+  let reports = [];
   let loading = false;
+  let loaded = false;
+  let updatedAt = '';
 
+  const clean = v => String(v ?? '').trim();
+  const normalize = v => clean(v).toLocaleLowerCase('vi-VN');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const classId = r => clean(r.classId || r.class?.id);
+  const className = r => clean(r.className || r.class?.name);
+  const classKey = r => classId(r) ? 'id:' + classId(r) : className(r) ? 'name:' + normalize(className(r)) : '';
+  const classLabel = r => className(r) || classId(r) || 'Chưa xác định lớp';
+  const examKey = r => clean(r.assignmentId) ? 'id:' + clean(r.assignmentId) : 'title:' + normalize(r.title);
+  const examLabel = r => clean(r.title || r.assignmentTitle || r.assignmentId) || 'Chưa rõ bài kiểm tra';
+  const tabCount = r => Number(r.tabExits) || 0;
+  const cameraCount = r => Number(r.cameraInterruptions) || 0;
+
+  function setOptions(select, items, defaultText) {
+    const previous = select.value;
+    select.replaceChildren(new Option(defaultText, ''));
+    items.sort((a,b) => a.label.localeCompare(b.label, 'vi'))
+      .forEach(x => select.add(new Option(x.label, x.key)));
+    if (items.some(x => x.key === previous)) select.value = previous;
+  }
+  function updateClasses() {
+    const map = new Map();
+    for (const r of reports) {
+      const key = classKey(r);
+      if (key) map.set(key, classLabel(r));
+    }
+    setOptions(classFilter, [...map].map(([key,label])=>({key,label})), 'Tất cả lớp');
+  }
+  function updateExams() {
+    const map = new Map();
+    for (const r of reports.filter(r => !classFilter.value || classKey(r) === classFilter.value)) {
+      const key = examKey(r);
+      if (key) map.set(key, examLabel(r));
+    }
+    setOptions(examFilter, [...map].map(([key,label])=>({key,label})), 'Tất cả bài kiểm tra');
+  }
+  function render() {
+    const query = normalize(searchInput.value);
+    const filtered = reports.filter(r => {
+      if (classFilter.value && classKey(r) !== classFilter.value) return false;
+      if (examFilter.value && examKey(r) !== examFilter.value) return false;
+      if (query && !normalize([r.studentFullName,r.studentName,r.studentUsername,r.username].filter(Boolean).join(' ')).includes(query)) return false;
+      if (activityFilter.value === 'tab' && tabCount(r) <= 0) return false;
+      if (activityFilter.value === 'camera' && cameraCount(r) <= 0) return false;
+      if (activityFilter.value === 'none' && (tabCount(r) > 0 || cameraCount(r) > 0)) return false;
+      return true;
+    });
+    $('qurioMonitorTotal').textContent = filtered.length;
+    $('qurioMonitorTabCount').textContent = filtered.filter(r => tabCount(r) > 0).length;
+    $('qurioMonitorCameraCount').textContent = filtered.filter(r => cameraCount(r) > 0).length;
+    tbody.innerHTML = filtered.length ? filtered.map(r => {
+      const dt = r.lastEventAt ? new Date(r.lastEventAt) : null;
+      const lastEvent = dt && Number.isFinite(dt.getTime()) ? dt.toLocaleString('vi-VN') : 'Chưa có sự kiện';
+      return `<tr>
+        <td><strong>${esc(r.studentFullName || r.studentName || 'Học sinh')}</strong><div class="qurio-monitor-subtitle">${esc(classLabel(r))}</div></td>
+        <td>${esc(examLabel(r))}</td>
+        <td><strong class="${tabCount(r) > 0 ? 'qurio-monitor-warn' : ''}">${tabCount(r)} lần</strong></td>
+        <td>${esc(r.cameraStatus || 'Chưa có dữ liệu')}</td>
+        <td>${cameraCount(r)}</td>
+        <td>${esc(lastEvent)}</td>
+      </tr>`;
+    }).join('') : `<tr><td class="qurio-monitor-empty" colspan="6">${reports.length ? 'Không có báo cáo phù hợp với bộ lọc.' : 'Chưa có dữ liệu giám sát.'}</td></tr>`;
+    if (loaded) {
+      status.textContent = `Đang hiển thị ${filtered.length}/${reports.length} báo cáo · Cập nhật ${updatedAt}`;
+      if (reports.some(r => !classKey(r))) status.textContent += ' · Một số báo cáo chưa có thông tin lớp từ API';
+    }
+  }
   async function loadReport() {
     if (loading) return;
-
-    if (
-      !window.QurioAuth ||
-      typeof window.QurioAuth.request !== "function"
-    ) {
-      status.textContent =
-        "Chưa kết nối tài khoản giáo viên.";
+    if (typeof window.QurioAuth?.request !== 'function') {
+      status.textContent = 'Chưa kết nối tài khoản giáo viên.';
       return;
     }
-
     loading = true;
-    status.textContent =
-      "Đang đồng bộ báo cáo giám sát...";
-
+    refreshButton.disabled = true;
+    status.textContent = 'Đang đồng bộ báo cáo giám sát...';
     try {
-      const result = await window.QurioAuth.request(
-        "monitorTeacherReport",
-        {}
-      );
-
-      if (!result.ok ||
-          !Array.isArray(result.reports)) {
-        throw new Error(
-          "Dữ liệu báo cáo không hợp lệ."
-        );
+      const result = await window.QurioAuth.request('monitorTeacherReport', {});
+      if (!result || result.ok === false || !Array.isArray(result.reports)) {
+        throw new Error(result?.message || 'Dữ liệu báo cáo không hợp lệ.');
       }
-
-      tbody.innerHTML = result.reports.length
-        ? result.reports.map(r => `
-          <tr>
-            <td>
-              <strong>
-                ${escapeHTML(r.studentName)}
-              </strong>
-              <div>
-                ${escapeHTML(r.className)}
-              </div>
-            </td>
-
-            <td>${escapeHTML(r.title)}</td>
-
-            <td>
-              <strong class="${
-                r.tabExits > 0
-                  ? "qurio-monitor-warn"
-                  : ""
-              }">
-                ${Number(r.tabExits) || 0} lần
-              </strong>
-            </td>
-
-            <td>
-              ${escapeHTML(r.cameraStatus)}
-            </td>
-
-            <td>
-              ${Number(r.cameraInterruptions) || 0}
-            </td>
-
-            <td>
-              ${r.lastEventAt
-                ? escapeHTML(
-                    new Date(r.lastEventAt)
-                      .toLocaleString("vi-VN")
-                  )
-                : "Chưa có sự kiện"
-              }
-            </td>
-          </tr>
-        `).join("")
-        : `<tr><td colspan="6">
-            Chưa có dữ liệu giám sát.
-          </td></tr>`;
-
-      status.textContent =
-        "Đã cập nhật " +
-        result.reports.length +
-        " học sinh · " +
-        new Date().toLocaleTimeString("vi-VN");
-
+      reports = result.reports;
+      loaded = true;
+      updatedAt = new Date().toLocaleTimeString('vi-VN');
+      updateClasses();
+      updateExams();
+      render();
     } catch (error) {
-      status.textContent =
-        "Không tải được báo cáo: " +
-        error.message;
+      status.textContent = 'Không tải được báo cáo: ' + (error?.message || 'Lỗi kết nối');
+      if (!loaded) tbody.innerHTML = '<tr><td class="qurio-monitor-empty" colspan="6">Không thể tải dữ liệu giám sát.</td></tr>';
     } finally {
       loading = false;
+      refreshButton.disabled = false;
     }
   }
-
-  document.getElementById(
-    "qurioMonitorRefresh"
-  ).addEventListener("click", loadReport);
-
+  classFilter.addEventListener('change', () => { updateExams(); render(); });
+  examFilter.addEventListener('change', render);
+  activityFilter.addEventListener('change', render);
+  searchInput.addEventListener('input', render);
+  refreshButton.addEventListener('click', loadReport);
   loadReport();
-
-  // Tự làm mới khi giáo viên mở trang.
-  setInterval(() => {
-    if (!document.hidden) {
-      loadReport();
-    }
-  }, 20000);
+  setInterval(() => { if (!document.hidden) loadReport(); }, 20000);
 })();
 </script>
 

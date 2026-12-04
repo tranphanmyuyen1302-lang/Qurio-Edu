@@ -1937,91 +1937,90 @@ function createApp() {
   }
 
   async function initialize() {
-    if (initialization) return;
+  if (initialization) return;
 
-    initialization = true;
-    resetGuest();
+  initialization = true;
+  resetGuest();
+
+  try {
+    if (!window.QurioAuth?.request) {
+      return;
+    }
+
+    // Chỉ gọi một API Dashboard.
+    // Máy chủ tự xác thực phiên đăng nhập.
+    let month = todayVN().slice(0, 7);
+
+    let data = await window.QurioAuth.request(
+      'dashboard',
+      { month }
+    );
+
+    // Đồng bộ tháng theo thời gian máy chủ.
+    const serverMonth = data.today?.slice(0, 7);
+
+    if (serverMonth && serverMonth !== month) {
+      month = serverMonth;
+
+      data = await window.QurioAuth.request(
+        'dashboard',
+        { month }
+      );
+    }
+
+    // Lấy thông tin tài khoản đã được
+    // xác thực trực tiếp từ Dashboard.
+    const user = data.user;
+
+    if (!user?.id) {
+      throw new Error(
+        'Không kiểm tra được tài khoản. Vui lòng đăng nhập lại.'
+      );
+    }
+
+    state.user = user;
+    state.authenticated = true;
+    state.month = month;
+
+    merge(data, month);
 
     try {
-      if (
-        !window.QurioAuth?.me ||
-        !window.QurioAuth?.request
-      ) {
-        return;
-      }
-
-      const user =
-        await window.QurioAuth.me();
-
-      if (!user?.id) {
-        throw new Error(
-          'Không kiểm tra được tài khoản. Vui lòng đăng nhập lại.'
-        );
-      }
-
-      let month = todayVN()
-        .slice(0, 7);
-
-      let data =
-        await window.QurioAuth.request(
-          'dashboard',
-          { month }
-        );
-
-      if (
-        data.today?.slice(0, 7) !== month
-      ) {
-        month =
-          data.today.slice(0, 7);
-
-        data =
-          await window.QurioAuth.request(
-            'dashboard',
-            { month }
-          );
-      }
-
-      state.user = user;
-      state.authenticated = true;
-      state.month = month;
-
-      merge(data, month);
-
-      try {
-        readNotifications = new Set(
-          JSON.parse(
-            localStorage.getItem(
-              readKey()
-            ) || '[]'
-          )
-        );
-      } catch (_) {
-        readNotifications = new Set();
-      }
-
-      observedDay = todayVN();
-
-      render();
-      mountCalendar();
-    } catch (error) {
-      resetGuest();
-
-      const ordinaryGuest =
-        /chưa đăng nhập|hết hạn|đăng nhập lại/i.test(
-          error.message || ''
-        );
-
-      if (!ordinaryGuest) {
-        toast(
-          error.message ||
-          'Chưa tải được dữ liệu tài khoản. Bạn có thể tải lại trang sau.',
-          true
-        );
-      }
-    } finally {
-      initialization = false;
+      readNotifications = new Set(
+        JSON.parse(
+          localStorage.getItem(
+            readKey()
+          ) || '[]'
+        )
+      );
+    } catch (_) {
+      readNotifications = new Set();
     }
+
+    observedDay = todayVN();
+
+    render();
+    mountCalendar();
+
+  } catch (error) {
+    resetGuest();
+
+    const ordinaryGuest =
+      /chưa đăng nhập|hết hạn|đăng nhập lại/i.test(
+        error.message || ''
+      );
+
+    if (!ordinaryGuest) {
+      toast(
+        error.message ||
+        'Chưa tải được dữ liệu tài khoản. Bạn có thể tải lại trang sau.',
+        true
+      );
+    }
+
+  } finally {
+    initialization = false;
   }
+}
 
   bind();
   initialize();

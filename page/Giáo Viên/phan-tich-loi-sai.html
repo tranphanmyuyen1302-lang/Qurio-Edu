@@ -191,9 +191,9 @@ body{background:linear-gradient(180deg,#fcfbff 0%,#f8f7fd 62%,#f8f7fd 100%)}
 </symbol>
 </svg><div class="app"><div class="main"><main class="workspace error-page">
 
-<section class="error-hero"><div class="hero-copy"><div class="eyebrow">✦ QURIO LEARNING INSIGHTS</div><h1>Phân tích lỗi sai</h1><p>Hiểu học sinh sai ở đâu, vì sao thường mắc lỗi và xác định nội dung cần hỗ trợ để điều chỉnh cách giảng dạy.</p><div class="hero-actions"><button class="btn primary" id="exportBtn">↓ Xuất báo cáo CSV</button><button class="btn ghost" id="importBtn">↥ Nhập kết quả JSON</button><input accept=".json,application/json" hidden="" id="importFile" type="file"/></div></div>
+<section class="error-hero"><div class="hero-copy"><div class="eyebrow">✦ QURIO LEARNING INSIGHTS</div><h1>Phân tích lỗi sai</h1><p>Hiểu học sinh sai ở đâu, vì sao thường mắc lỗi và xác định nội dung cần hỗ trợ để điều chỉnh cách giảng dạy.</p><div class="hero-actions"><button class="btn primary" id="exportBtn">↓ Xuất báo cáo CSV</button><button class="btn ghost" id="importBtn">↻ Làm mới dữ liệu</button></div></div>
 <div aria-hidden="true" class="hero-art"><div class="paper"><div class="paper-head"><span>ANALYTICS</span><b>✓</b></div><div class="paper-line"></div><div class="paper-line short"></div><div class="paper-bars"><i></i><i></i><i></i><i></i><i></i></div></div><div class="target">◎</div><div class="spark">✧</div></div></section>
-<div class="stats"><article class="stat"><span class="stat-icon violet">▤</span><div><strong id="totalAttempts">0</strong><small>Lượt làm bài đã phân tích</small></div></article><article class="stat"><span class="stat-icon blue">◉</span><div><strong id="studentsAffected">0</strong><small>Học sinh có lỗi sai</small></div></article><article class="stat"><span class="stat-icon pink">✕</span><div><strong id="totalErrors">0</strong><small>Tổng lỗi sai ghi nhận</small></div></article><article class="stat"><span class="stat-icon mint">◎</span><div><strong id="accuracyRate">—</strong><small>Tỷ lệ trả lời đúng</small></div></article></div>
+<div class="data-notice" id="dataNotice" role="status" hidden></div><div class="stats"><article class="stat"><span class="stat-icon violet">▤</span><div><strong id="totalAttempts">0</strong><small>Lượt làm bài đã phân tích</small></div></article><article class="stat"><span class="stat-icon blue">◉</span><div><strong id="studentsAffected">0</strong><small>Học sinh có lỗi sai</small></div></article><article class="stat"><span class="stat-icon pink">✕</span><div><strong id="totalErrors">0</strong><small>Tổng lỗi sai ghi nhận</small></div></article><article class="stat"><span class="stat-icon mint">◎</span><div><strong id="accuracyRate">—</strong><small>Tỷ lệ trả lời đúng</small></div></article></div>
 <section class="filters-panel"><div class="filter-heading"><div><span class="eyebrow">BỘ LỌC PHÂN TÍCH</span><h2>Khám phá dữ liệu học tập</h2></div><button class="reset-btn" id="resetFilters">↺ Đặt lại bộ lọc</button></div><div class="filters"><label><span>Lớp học</span><select id="classFilter"><option value="">Tất cả lớp</option></select></label><label><span>Bài kiểm tra</span><select id="examFilter"><option value="">Tất cả bài kiểm tra</option></select></label><label><span>Môn học</span><select id="subjectFilter"><option value="">Tất cả môn học</option></select></label><label><span>Tìm học sinh / chủ đề</span><input id="searchInput" placeholder="⌕ Nhập từ khóa..."/></label></div></section>
 <div class="analysis-grid"><section class="panel main-chart"><div class="panel-head"><div><span class="eyebrow">PHÂN TÍCH THEO CHỦ ĐỀ</span><h2>Chủ đề cần cải thiện</h2><p>Những nội dung xuất hiện nhiều lỗi sai nhất.</p></div><span class="head-symbol violet">▥</span></div><div class="topic-chart" id="topicChart"></div></section>
 <section class="panel donut-panel"><div class="panel-head"><div><span class="eyebrow">TỔNG QUAN</span><h2>Tỷ lệ câu trả lời</h2><p>Dựa trên các câu có kết quả chấm.</p></div><span class="head-symbol blue">◔</span></div><div class="donut-wrap"><div class="donut" id="accuracyDonut"><div><strong id="donutLabel">—</strong><small>Trả lời đúng</small></div></div></div><div class="donut-legend"><div><i class="dot green"></i>Đúng <b id="correctCount">0</b></div><div><i class="dot rose"></i>Sai <b id="wrongCount">0</b></div><div><i class="dot grey"></i>Chưa xác định <b id="unknownCount">0</b></div></div></section></div>
@@ -201,12 +201,12 @@ body{background:linear-gradient(180deg,#fcfbff 0%,#f8f7fd 62%,#f8f7fd 100%)}
 <section class="panel"><div class="panel-head"><div><span class="eyebrow">GỢI Ý GIẢNG DẠY</span><h2>Ưu tiên hỗ trợ</h2><p>Đề xuất dựa trên tần suất lỗi sai.</p></div><span class="head-symbol mint">✦</span></div><div class="recommendations" id="recommendations"></div></section></div>
 <section class="panel students-panel"><div class="panel-head"><div><span class="eyebrow">THEO DÕI CÁ NHÂN</span><h2>Học sinh cần quan tâm</h2><p>Chọn học sinh để xem chủ đề và câu hỏi thường làm sai.</p></div><span class="count-label" id="studentCountLabel">0 học sinh</span></div><div class="table-wrap"><table><thead><tr><th>Học sinh</th><th>Lớp</th><th>Bài đã phân tích</th><th>Số lỗi</th><th>Chủ đề cần hỗ trợ</th><th>Chi tiết</th></tr></thead><tbody id="studentRows"></tbody></table></div></section>
 <section class="panel recent-panel"><div class="panel-head"><div><span class="eyebrow">DANH SÁCH BÀI LÀM</span><h2>Chi tiết lỗi theo bài kiểm tra</h2><p>Xem từng lượt làm bài để hỗ trợ học sinh đúng trọng tâm.</p></div><span class="count-label" id="attemptCountLabel">0 bài</span></div><div class="table-wrap"><table><thead><tr><th>Học sinh</th><th>Bài kiểm tra</th><th>Ngày nộp</th><th>Điểm</th><th>Số lỗi</th><th>Thao tác</th></tr></thead><tbody id="attemptRows"></tbody></table></div></section>
-</main></div></div><button aria-label="Đóng menu" class="teacher-sidebar-backdrop" hidden="" id="sidebarBackdrop" type="button"></button><dialog class="detail-dialog" id="detailDialog"><div class="dialog-head"><div><span class="eyebrow">QURIO • CHI TIẾT PHÂN TÍCH</span><h2 id="detailTitle">Chi tiết lỗi sai</h2><p id="detailSubtitle"></p></div><button aria-label="Đóng" class="close-dialog" id="closeDialog">✕</button></div><div id="detailContent"></div><div class="dialog-footer"><button class="btn primary" id="doneDialog">Đóng</button></div></dialog><div class="error-toast" hidden="" id="toast" role="status"></div><script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout.mountTeacher();</script><script>
+</main></div></div><button aria-label="Đóng menu" class="teacher-sidebar-backdrop" hidden="" id="sidebarBackdrop" type="button"></button><dialog class="detail-dialog" id="detailDialog"><div class="dialog-head"><div><span class="eyebrow">QURIO • CHI TIẾT PHÂN TÍCH</span><h2 id="detailTitle">Chi tiết lỗi sai</h2><p id="detailSubtitle"></p></div><button aria-label="Đóng" class="close-dialog" id="closeDialog">✕</button></div><div id="detailContent"></div><div class="dialog-footer"><button class="btn primary" id="doneDialog">Đóng</button></div></dialog><div class="error-toast" hidden="" id="toast" role="status"></div><script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout?.mountTeacher?.();</script><script src="../../Chung/chung.js"></script><script src="../../Chung/qurio-account-ui.js"></script><script src="../../Chung/qurio-teacher-hub.js"></script><script>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const escapeHtml=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
-const STORAGE='qurio_teacher_error_analysis_v1';
+
 let db={classes:[],students:[],exams:[],attempts:[]}, filtered=[],allNormalized=[];
 const clean=x=>String(x??'').trim();
 const list=x=>Array.isArray(x)?x:[];
@@ -214,25 +214,46 @@ const number=x=>x===null||x===undefined||x===''?null:Number.isFinite(Number(x))?
 const getId=x=>clean(x?.id??x?.ma??x?.code);
 function normalize(raw){
  const classes=list(raw.classes),students=list(raw.students),exams=list(raw.exams);
- const rawAttempts=list(raw.attempts??raw.results);
+ const rawAttempts=list(raw.attempts??raw.results).filter(a=>!['pending','missing','assigned','draft','in_progress'].includes(clean(a.status).toLowerCase())&&(a.submitted===true||a.submittedAt||['submitted','graded','completed','pending_review'].includes(clean(a.status).toLowerCase())||number(a.score)!==null));
  const sm=new Map(students.map(x=>[getId(x),x])),cm=new Map(classes.map(x=>[getId(x),x])),em=new Map(exams.map(x=>[getId(x),x]));
  const attempts=rawAttempts.map((a,index)=>{
  const st=sm.get(clean(a.studentId))||{},exam=em.get(clean(a.examId))||{},cl=cm.get(clean(a.classId||st.classId))||{};
- const answers=list(a.answers).map(q=>({
-  question:clean(q.question||q.text||q.content),
-  topic:clean(q.topic||q.chuDe||q.category),
-  errorType:clean(q.errorType||q.type||q.loaiLoi),
-  isCorrect:typeof q.isCorrect==='boolean'?q.isCorrect:typeof q.correct==='boolean'?q.correct:null,
-  answer:clean(q.answer||q.studentAnswer),correctAnswer:clean(q.correctAnswer||q.expectedAnswer)
- }));
+ const parseList=x=>{if(Array.isArray(x))return x;try{return list(JSON.parse(x))}catch{return []}};
+ const questions=parseList(exam.questions??exam.questionsJson);
+ const details=parseList(a.details??a.detailsJson??a.gradingDetails??a.gradingJson);
+ const submittedAnswers=parseList(a.answers??a.answersJson);
+ const questionKey=q=>clean(q.questionId??q.id);
+ const keys=new Map(questions.map((q,i)=>[questionKey(q)||'q'+i,q]));
+ const merged=details.length?details.map(d=>({...submittedAnswers.find(x=>questionKey(x)===questionKey(d)),...d})):submittedAnswers;
+ const answers=merged.map(q=>{const meta=keys.get(questionKey(q))||{};return ({
+  question:clean(q.question||q.questionText||q.text||q.content||meta.question||meta.questionText||meta.text||meta.content),
+  topic:clean(q.topic||q.chuDe||q.category||meta.topic||meta.category),
+  errorType:clean(q.errorType||q.loaiLoi),
+  isCorrect:typeof q.isCorrect==='boolean'?q.isCorrect:typeof q.correct==='boolean'?q.correct:q.status==='correct'?true:q.status==='incorrect'?false:null,
+  answer:clean(q.answer??q.studentAnswer??q.response??q.value),correctAnswer:clean(q.correctAnswer??q.expectedAnswer??meta.correctAnswer)
+ })});
  const explicitErrors=list(a.errors).map(e=>typeof e==='string'?{topic:clean(e),errorType:'Chưa phân loại',question:''}:{topic:clean(e.topic||e.chuDe),errorType:clean(e.errorType||e.type||e.loaiLoi)||'Chưa phân loại',question:clean(e.question||e.content)});
  // If explicit errors exist, they are authoritative; otherwise derive errors from incorrect answers.
  const errors=explicitErrors.length?explicitErrors:answers.filter(q=>q.isCorrect===false).map(q=>({topic:q.topic,errorType:q.errorType||'Chưa phân loại',question:q.question}));
- return {id:clean(a.id)||'attempt-'+index,studentId:clean(a.studentId),studentName:clean(a.studentName||a.hoTen||st.name||st.hoTen)||'Chưa có tên',classId:clean(a.classId||st.classId),className:clean(a.className||cl.name||cl.tenLop)||'Chưa xác định',examId:clean(a.examId),examName:clean(a.examName||exam.title||exam.name)||'Bài kiểm tra',subject:clean(a.subject||exam.subject)||'Chưa phân loại',date:clean(a.submittedAt||a.createdAt||a.date),score:number(a.score),answers,errors,correct:answers.filter(q=>q.isCorrect===true).length,wrong:answers.filter(q=>q.isCorrect===false).length,unknown:answers.filter(q=>q.isCorrect===null).length};
+ return {id:clean(a.id)||'attempt-'+index,studentId:clean(a.studentId),studentName:clean(a.studentFullName||st.fullName||a.studentName||a.hoTen||st.name||st.hoTen)||'Chưa có tên',classId:clean(a.classId||st.classId),className:clean(a.className||cl.name||cl.tenLop)||'Chưa xác định',examId:clean(a.examId),examName:clean(a.examTitle||a.examName||exam.title||exam.name)||'Bài kiểm tra',subject:clean(a.subject||exam.subject)||'Chưa phân loại',date:clean(a.submittedAt||a.createdAt||a.date),score:number(a.score),answers,errors,correct:answers.filter(q=>q.isCorrect===true).length,wrong:answers.filter(q=>q.isCorrect===false).length,unknown:answers.filter(q=>q.isCorrect===null).length};
  });
  return {classes,students,exams,attempts};
 }
-function loadLocal(){try{const saved=JSON.parse(localStorage.getItem(STORAGE));if(saved&&typeof saved==='object')db=normalize(saved)}catch{}}
+function notice(t){$('dataNotice').textContent=t;$('dataNotice').hidden=!t}
+async function loadResults(){
+ const btn=$('importBtn');btn.disabled=true;db=normalize({});renderFilters();render();notice('Đang tải dữ liệu từ Google Sheets...');
+ try{
+ let result;
+ if(typeof window.QurioTeacherHub?.loadSummary==='function')result=await window.QurioTeacherHub.loadSummary(true);
+ else if(typeof window.QurioAuth?.request==='function')result=await window.QurioAuth.request('teacherHub',{operation:'summary'});
+ else throw Error('Chưa kết nối API Giáo viên.');
+ if(!result||result.ok===false||result.success===false)throw Error(result?.message||'Phản hồi không hợp lệ.');
+ const raw=result.data?.summary??result.data??result.summary??result;
+ if(!Array.isArray(raw.attempts??raw.results))throw Error('API chưa trả danh sách bài làm.');
+ db=normalize(raw);renderFilters();render();
+ notice(!db.attempts.length?'Chưa có bài nộp thực tế.':!db.attempts.some(a=>a.correct+a.wrong+a.errors.length>0)?'Đã tải bài làm nhưng API chưa cung cấp kết quả chấm từng câu.':'');
+ }catch(e){notice('Không tải được dữ liệu: '+(e.message||'Kiểm tra đăng nhập và Apps Script.'));}finally{btn.disabled=false}
+}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function fillSelect(id,values,label){const select=$(id),old=select.value;select.innerHTML='<option value="">'+escapeHtml(label)+'</option>'+values.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>').join('');select.value=values.includes(old)?old:''}
 function renderFilters(){
@@ -254,17 +275,17 @@ function render(){
  const all=correct+wrong+unknown,pCorrect=all?correct/all*100:0,pWrong=all?wrong/all*100:0;
  $('accuracyDonut').style.background=`conic-gradient(#3bcfa0 0% ${pCorrect}%,#ff80b1 ${pCorrect}% ${pCorrect+pWrong}%,#eae5f5 ${pCorrect+pWrong}% 100%)`;
  const topics=groupCount(errors,'topic'),types=groupCount(errors,'errorType');
- $('topicChart').innerHTML=topics.length?topics.slice(0,6).map(t=>`<div class="topic-row"><span class="topic-name">${escapeHtml(t.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,Math.round(t.count/topics[0].count*100))}%"></div></div><span class="topic-number">${t.count} lỗi</span></div>`).join(''):empty('');
- $('errorTypes').innerHTML=types.length?types.slice(0,5).map(t=>`<div class="type-row"><span>${escapeHtml(t.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,Math.round(t.count/types[0].count*100))}%"></div></div><b>${t.count}</b></div>`).join(''):empty('');
- const recommendations=topics.slice(0,3).map((t,i)=>({name:t.name,detail:`${t.count} lỗi được ghi nhận. Nên rà soát các câu sai thuộc chủ đề này, bổ sung ví dụ và bài luyện tập phù hợp.`}));
+ $('topicChart').innerHTML=topics.length?topics.slice(0,6).map(t=>`<div class="topic-row"><span class="topic-name">${escapeHtml(t.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,Math.round(t.count/topics[0].count*100))}%"></div></div><span class="topic-number">${t.count} lỗi</span></div>`).join(''):empty('Chưa có dữ liệu phù hợp.');
+ $('errorTypes').innerHTML=types.length?types.slice(0,5).map(t=>`<div class="type-row"><span>${escapeHtml(t.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,Math.round(t.count/types[0].count*100))}%"></div></div><b>${t.count}</b></div>`).join(''):empty('Chưa có dữ liệu phù hợp.');
+ const recommendations=topics.filter(t=>t.name!=='Chưa phân loại').slice(0,3).map((t,i)=>({name:t.name,detail:`${t.count} lỗi được ghi nhận. Nên rà soát các câu sai thuộc chủ đề này, bổ sung ví dụ và bài luyện tập phù hợp.`}));
  $('recommendations').innerHTML=recommendations.length?recommendations.map((r,i)=>`<div class="recommendation"><span class="rec-num">${i+1}</span><div><strong>${escapeHtml(r.name)}</strong><p>${escapeHtml(r.detail)}</p></div></div>`).join(''):empty('Gợi ý sẽ xuất hiện khi có kết quả chấm bài.');
  const grouped=new Map();
  filtered.forEach(a=>{const k=a.studentId||a.studentName+'@'+a.className;if(!grouped.has(k))grouped.set(k,{key:k,name:a.studentName,className:a.className,attempts:[],errors:[]});const st=grouped.get(k);st.attempts.push(a);st.errors.push(...a.errors)});
  const students=[...grouped.values()].filter(st=>st.errors.length).sort((a,b)=>b.errors.length-a.errors.length);
  $('studentCountLabel').textContent=students.length+' học sinh';
- $('studentRows').innerHTML=students.length?students.map((st,i)=>{const top=groupCount(st.errors,'topic')[0];return `<tr><td><strong>${escapeHtml(st.name)}</strong></td><td>${escapeHtml(st.className)}</td><td>${st.attempts.length}</td><td><strong>${st.errors.length}</strong></td><td>${escapeHtml(top?.name||'Chưa phân loại')}</td><td><button class="action-btn" data-student="${i}">Xem chi tiết</button></td></tr>`}).join(''):'<tr><td colspan="6">'+empty('')+'</td></tr>';
+ $('studentRows').innerHTML=students.length?students.map((st,i)=>{const top=groupCount(st.errors,'topic')[0];return `<tr><td><strong>${escapeHtml(st.name)}</strong></td><td>${escapeHtml(st.className)}</td><td>${st.attempts.length}</td><td><strong>${st.errors.length}</strong></td><td>${escapeHtml(top?.name||'Chưa phân loại')}</td><td><button class="action-btn" data-student="${i}">Xem chi tiết</button></td></tr>`}).join(''):'<tr><td colspan="6">'+empty('Chưa có dữ liệu phù hợp.')+'</td></tr>';
  $('attemptCountLabel').textContent=filtered.length+' bài';
- $('attemptRows').innerHTML=filtered.length?filtered.map((a,i)=>`<tr><td><strong>${escapeHtml(a.studentName)}</strong><small>${escapeHtml(a.className)}</small></td><td>${escapeHtml(a.examName)}</td><td>${escapeHtml(formatDate(a.date))}</td><td>${a.score===null?'—':a.score}</td><td>${a.errors.length}</td><td><button class="action-btn" data-attempt="${i}">Xem lỗi sai</button></td></tr>`).join(''):'<tr><td colspan="6">'+empty('')+'</td></tr>';
+ $('attemptRows').innerHTML=filtered.length?filtered.map((a,i)=>`<tr><td><strong>${escapeHtml(a.studentName)}</strong><small>${escapeHtml(a.className)}</small></td><td>${escapeHtml(a.examName)}</td><td>${escapeHtml(formatDate(a.date))}</td><td>${a.score===null?'—':a.score}</td><td>${a.errors.length}</td><td><button class="action-btn" data-attempt="${i}">Xem lỗi sai</button></td></tr>`).join(''):'<tr><td colspan="6">'+empty('Chưa có dữ liệu phù hợp.')+'</td></tr>';
  $('studentRows').onclick=e=>{const b=e.target.closest('[data-student]');if(b)openStudent(students[Number(b.dataset.student)])};
  $('attemptRows').onclick=e=>{const b=e.target.closest('[data-attempt]');if(b)openAttempt(filtered[Number(b.dataset.attempt)])};
 }
@@ -274,7 +295,7 @@ function errorDetails(errors){
  return errors.length?errors.map((e,i)=>`<div class="detail-item"><strong>${i+1}. ${escapeHtml(e.topic||'Chưa phân loại')}</strong><small>Nhóm lỗi: ${escapeHtml(e.errorType||'Chưa phân loại')}</small>${e.question?`<div>${escapeHtml(e.question)}</div>`:''}</div>`).join(''):empty('Chưa ghi nhận lỗi sai cho bài làm này.');
 }
 function openStudent(st){if(!st)return;showDetails(st.name,st.className+' · '+st.attempts.length+' lượt làm bài · '+st.errors.length+' lỗi sai',`<div class="detail-section"><h3>Chủ đề thường sai</h3>${groupCount(st.errors,'topic').map(t=>`<div class="detail-item"><strong>${escapeHtml(t.name)}</strong>${t.count} lỗi</div>`).join('')}</div><div class="detail-section"><h3>Danh sách lỗi đã ghi nhận</h3>${errorDetails(st.errors)}</div>`)}
-function openAttempt(a){if(!a)return;const answers=a.answers.filter(x=>x.isCorrect===false);showDetails(a.studentName,a.examName+' · '+a.className+' · '+formatDate(a.date),`<div class="detail-section"><h3>Lỗi sai (${a.errors.length})</h3>${errorDetails(a.errors)}</div><div class="detail-section"><h3>Câu trả lời sai</h3>${answers.length?answers.map((x,i)=>`<div class="detail-item"><strong>${i+1}. ${escapeHtml(x.question||'Câu hỏi')}</strong><div>Đã trả lời: ${escapeHtml(x.answer||'—')}</div><div>Đáp án: ${escapeHtml(x.correctAnswer||'—')}</div></div>`).join(''):empty('')}</div>`)}
+function openAttempt(a){if(!a)return;const answers=a.answers.filter(x=>x.isCorrect===false);showDetails(a.studentName,a.examName+' · '+a.className+' · '+formatDate(a.date),`<div class="detail-section"><h3>Lỗi sai (${a.errors.length})</h3>${errorDetails(a.errors)}</div><div class="detail-section"><h3>Câu trả lời sai</h3>${answers.length?answers.map((x,i)=>`<div class="detail-item"><strong>${i+1}. ${escapeHtml(x.question||'Câu hỏi')}</strong><div>Đã trả lời: ${escapeHtml(x.answer||'—')}</div><div>Đáp án: ${escapeHtml(x.correctAnswer||'—')}</div></div>`).join(''):empty('Chưa có dữ liệu phù hợp.')}</div>`)}
 function exportCsv(){
  if(!filtered.length){toast('Chưa có dữ liệu để xuất báo cáo.');return}
  const headers=['Học sinh','Lớp','Môn','Bài kiểm tra','Ngày nộp','Điểm','Số lỗi','Chủ đề sai','Nhóm lỗi'];
@@ -285,29 +306,14 @@ function exportCsv(){
  const a=document.createElement('a');a.href=url;a.download='Qurio_Phan_Tich_Loi_Sai.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
 }
 $('exportBtn').onclick=exportCsv;
-$('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=async e=>{
- const file=e.target.files?.[0];if(!file)return;
- if(file.size>5*1024*1024){toast('Tệp JSON không được vượt quá 5 MB.');e.target.value='';return}
- try{const raw=JSON.parse(await file.text());if(!raw||typeof raw!=='object'||!Array.isArray(raw.attempts??raw.results))throw Error('invalid');
- db=normalize(raw);try{localStorage.setItem(STORAGE,JSON.stringify(raw))}catch{toast('Không thể lưu dữ liệu trong trình duyệt.')}
- renderFilters();render();toast('Đã nhập dữ liệu phân tích.')}catch{toast('Tệp JSON không đúng cấu trúc dữ liệu Qurio.')}e.target.value='';
-};
-$('resetFilters').onclick=()=>{$('classFilter').value='';$('examFilter').value='';$('subjectFilter').value='';$('searchInput').value='';$('topSearch').value='';render()};
+$('importBtn').onclick=loadResults;
+$('resetFilters').onclick=()=>{$('classFilter').value='';$('examFilter').value='';$('subjectFilter').value='';$('searchInput').value='';if($('topSearch'))$('topSearch').value='';render()};
 ['classFilter','examFilter','subjectFilter'].forEach(id=>$(id).onchange=render);
-$('searchInput').oninput=e=>{$('topSearch').value=e.target.value;render()};
-$('topSearch').oninput=e=>{$('searchInput').value=e.target.value;render()};
+$('searchInput').oninput=e=>{if($('topSearch'))$('topSearch').value=e.target.value;render()};
+if($('topSearch'))$('topSearch').oninput=e=>{$('searchInput').value=e.target.value;render()};
 $('closeDialog').onclick=$('doneDialog').onclick=()=>$('detailDialog').close();
-const profile=$('profileTrigger'),menu=$('profileMenu');
-profile.onclick=()=>{menu.hidden=!menu.hidden;profile.setAttribute('aria-expanded',String(!menu.hidden))};
-document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))menu.hidden=true});
-$('backTeacher').onclick=()=>location.href='giao-vien.html';
-const sidebar=$('sidebar'),backdrop=$('sidebarBackdrop'),toggle=$('sidebarToggle');
-function openSidebar(v){sidebar.classList.toggle('is-open',v);backdrop.hidden=!v;toggle.setAttribute('aria-expanded',String(v))}
-toggle.onclick=()=>openSidebar(!sidebar.classList.contains('is-open'));backdrop.onclick=()=>openSidebar(false);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){openSidebar(false);menu.hidden=true}});
-$('notificationBtn').onclick=()=>toast('Chưa có thông báo mới.');
-$('logoutButton')?.addEventListener('click',()=>location.href='../../Đăng Nhập/dang-nhap.html');
-loadLocal();renderFilters();render();
+// Shared layout manages account, sidebar and logout.
+if(document.readyState==='complete')loadResults();else window.addEventListener('load',loadResults,{once:true});
+
 })();
 </script><script defer src="../../Chung/qurio-connect.js"></script></body></html>

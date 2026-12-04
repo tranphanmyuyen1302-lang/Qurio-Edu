@@ -3,13 +3,17 @@
  * QURIO - TEACHER EXAM LINK
  * Duyệt đề nhanh và giao bài
  *
- * Nguồn dữ liệu: Google Sheets
+ * Nguồn dữ liệu chính: Google Sheets
  * Chỉ gọi API duyệt đề một lần
  * Không sử dụng localStorage
  */
 
 (() => {
   'use strict';
+
+  // ==========================================
+  // 1. KIỂM TRA KHỞI TẠO
+  // ==========================================
 
   if (window.__qurioTeacherExamLinkLoaded) return;
 
@@ -29,7 +33,82 @@
   const processing = new Set();
 
   // ==========================================
-  // 1. HIỂN THỊ NÚT DUYỆT ĐỀ / GIAO BÀI
+  // 2. KIỂM TRA NỘI DUNG ĐỀ
+  // ==========================================
+
+  function validateExam(exam) {
+    if (!String(exam.title || '').trim()) {
+      notice('Vui lòng nhập tên đề kiểm tra.');
+      return false;
+    }
+
+    if (
+      !Array.isArray(exam.questions) ||
+      exam.questions.length === 0
+    ) {
+      notice('Đề kiểm tra phải có ít nhất một câu hỏi.');
+      return false;
+    }
+
+    const invalidQuestion = exam.questions.some(q => {
+      // Kiểm tra nội dung câu hỏi
+      if (!String(q?.text || '').trim()) {
+        return true;
+      }
+
+      // Kiểm tra câu hỏi trắc nghiệm
+      if (
+        ['single', 'multiple', 'truefalse', 'dropdown']
+          .includes(q.type)
+      ) {
+        if (
+          !Array.isArray(q.options) ||
+          q.options.length < 2 ||
+          q.options.some(
+            option => !String(option || '').trim()
+          )
+        ) {
+          return true;
+        }
+
+        if (
+          !Array.isArray(q.correct) ||
+          q.correct.length === 0 ||
+          q.correct.some(
+            index =>
+              !Number.isInteger(index) ||
+              index < 0 ||
+              index >= q.options.length
+          )
+        ) {
+          return true;
+        }
+
+        // Dạng một đáp án chỉ được chọn một đáp án
+        if (
+          ['single', 'truefalse', 'dropdown']
+            .includes(q.type) &&
+          q.correct.length !== 1
+        ) {
+          return true;
+        }
+      }
+
+      return false;
+    });
+
+    if (invalidQuestion) {
+      notice(
+        'Vui lòng hoàn thành nội dung và đáp án các câu hỏi.'
+      );
+      return false;
+    }
+
+    return true;
+  }
+
+  // ==========================================
+  // 3. HIỂN THỊ NÚT DUYỆT ĐỀ / GIAO BÀI
   // ==========================================
 
   render = function (...args) {
@@ -66,7 +145,7 @@
       const holder = row.querySelector('.row-actions');
       if (!holder) return;
 
-      // Không tạo nút trùng
+      // Xóa nút cũ để không bị trùng
       holder.querySelectorAll(
         '[data-approve-exam], [data-assign-exam]'
       ).forEach(button => button.remove());
@@ -103,7 +182,7 @@
   };
 
   // ==========================================
-  // 2. XỬ LÝ DUYỆT ĐỀ VÀ GIAO BÀI
+  // 4. XỬ LÝ DUYỆT ĐỀ VÀ GIAO BÀI
   // ==========================================
 
   document.addEventListener('click', async event => {
@@ -126,7 +205,9 @@
       ''
     );
 
-    if (!examId) return;
+    if (!examId || processing.has(examId)) {
+      return;
+    }
 
     const exam = exams.find(
       item => String(item.id) === examId
@@ -138,28 +219,21 @@
     }
 
     // ========================================
-    // 3. DUYỆT ĐỀ - CHỈ GỌI API MỘT LẦN
+    // 5. DUYỆT ĐỀ NHANH
     // ========================================
 
-    if (button.dataset.approveExam) {
-      if (processing.has(examId)) return;
+    if (button.hasAttribute('data-approve-exam')) {
 
-      // Kiểm tra nội dung đề
-      if (
-        !String(exam.title || '').trim() ||
-        !Array.isArray(exam.questions) ||
-        exam.questions.length === 0 ||
-        exam.questions.some(
-          question =>
-            !String(question.text || '').trim()
-        )
-      ) {
-        notice(
-          'Vui lòng hoàn thành tên đề và nội dung câu hỏi.'
-        );
+      // Chỉ cho phép duyệt bản nháp
+      if (exam.status !== 'draft') {
+        notice('Đề này không còn ở trạng thái bản nháp.');
         return;
       }
 
+      // Kiểm tra câu hỏi và đáp án
+      if (!validateExam(exam)) return;
+
+      // Kiểm tra kết nối máy chủ
       if (
         typeof window.QurioAuth?.request !== 'function'
       ) {
@@ -167,13 +241,14 @@
         return;
       }
 
+      // Ngăn duyệt trùng
       processing.add(examId);
 
-      // Hiển thị trạng thái xử lý ngay
+      // Cập nhật giao diện ngay
       render();
 
       try {
-        // Chỉ gọi một API duyệt đề
+        // Gửi một yêu cầu duyệt lên Apps Script
         const response = await window.QurioAuth.request(
           'examCloudApprove',
           { examId }
@@ -186,8 +261,8 @@
           );
         }
 
-        // Máy chủ đã lưu thành công
-        // Cập nhật giao diện ngay, không gọi examCloudList
+        // Máy chủ xác nhận thành công
+        // Không cần tải lại toàn bộ danh sách
         const currentExam = exams.find(
           item => String(item.id) === examId
         );
@@ -200,11 +275,14 @@
         }
 
         notice(
-          'Đã duyệt đề và lưu thành công lên Google Sheets!'
+          'Đã duyệt và lưu thành công lên Google Sheets!'
         );
 
       } catch (error) {
-        console.error('Qurio Exam Approve:', error);
+        console.error(
+          'Qurio Exam Approve:',
+          error
+        );
 
         notice(
           'Duyệt đề thất bại: ' +
@@ -214,7 +292,7 @@
       } finally {
         processing.delete(examId);
 
-        // Cập nhật bảng ngay, không cần tải lại trang
+        // Hiển thị trạng thái mới
         render();
       }
 
@@ -222,10 +300,8 @@
     }
 
     // ========================================
-    // 4. GIAO BÀI
+    // 6. GIAO BÀI
     // ========================================
-
-    if (processing.has(examId)) return;
 
     if (
       exam.status !== 'approved' &&
@@ -242,17 +318,18 @@
   }, true);
 
   // ==========================================
-  // 5. KHỞI TẠO
+  // 7. KHỞI TẠO
   // ==========================================
 
-  // Danh sách ban đầu được trang chính tải từ Google Sheets.
-  // Không lấy dữ liệu cũ từ localStorage.
-  // Không gọi API tải lại sau khi duyệt.
+  // Trang chính tải danh sách từ Google Sheets.
+  // File này bổ sung chức năng Duyệt đề / Giao bài.
+  // Không dùng localStorage.
+  // Không gọi examCloudList sau khi duyệt.
 
   render();
 
   console.info(
-    'Qurio: Đã kích hoạt chế độ duyệt đề nhanh.'
+    'Qurio: Đã kích hoạt duyệt đề nhanh và kiểm tra đáp án.'
   );
 
 })();

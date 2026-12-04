@@ -171,5 +171,722 @@
 <script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout.mountTeacher();</script><script src="qurio-gas-config.js"></script>
 <script src="giao-vien.js"></script>
 <script src="qurio-gas-link.js"></script>
-<script defer src="../../Chung/qurio-connect.js"></script></body>
+<script defer src="../../Chung/qurio-connect.js"></script>
+
+<!-- QURIO - HOÀN THIỆN TRANG CHỦ GIÁO VIÊN -->
+<style>
+.qth-list {
+  display: grid;
+  gap: 11px;
+  margin-top: 17px;
+}
+
+.qth-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 14px;
+  background: #faf9ff;
+  border: 1px solid #eee8fa;
+  border-radius: 13px;
+}
+
+.qth-icon {
+  flex: none;
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+  background: #eee8ff;
+  color: #7750db;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+.qth-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.qth-info strong {
+  display: block;
+  font-size: 12px;
+  color: #30264f;
+  overflow-wrap: anywhere;
+}
+
+.qth-info small {
+  display: block;
+  font-size: 10px;
+  color: #9589a9;
+  margin-top: 6px;
+  line-height: 1.7;
+}
+
+.qth-count {
+  font-size: 10px;
+  font-weight: 800;
+  color: #7548dc;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: #eee7ff;
+}
+
+.qth-empty {
+  padding: 24px 12px;
+  color: #978da9;
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.9;
+}
+
+.qth-refresh {
+  border: 1px solid #e6dcfa;
+  background: #f5f0ff;
+  color: #7650db;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qth-refresh:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.qth-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qth-card-title h2,
+.qth-card-title h3 {
+  margin: 0;
+}
+
+.qth-card-content {
+  width: 100%;
+}
+
+.qth-message {
+  color: #a44c66;
+}
+</style>
+
+<script>
+(() => {
+  "use strict";
+
+  // ======================================
+  // QURIO - TEACHER DASHBOARD
+  // API: teacherHub / summary
+  // ======================================
+
+  const esc = value => String(value ?? "")
+    .replace(/[&<>"']/g, c => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c]));
+
+  const str = value => String(value ?? "").trim();
+  const list = value =>
+    Array.isArray(value) ? value : [];
+
+  const pick = (...values) =>
+    values.find(v =>
+      v !== undefined &&
+      v !== null &&
+      str(v) !== ""
+    );
+
+  let busy = false;
+  let dashboardReady = false;
+
+  // ======================================
+  // 1. TÌM KHUNG THEO TIÊU ĐỀ
+  // ======================================
+
+  function findHeading(title) {
+    return [...document.querySelectorAll(
+      "h2, h3, h4"
+    )].find(el =>
+      str(el.textContent)
+        .toLowerCase()
+        .includes(title.toLowerCase())
+    );
+  }
+
+  function findCard(title) {
+    const heading = findHeading(title);
+    if (!heading) return null;
+
+    const known = heading.closest(
+      ".dashboard-card, .teacher-card, " +
+      ".overview-card, .activity-card, " +
+      ".class-card, .panel, .card"
+    );
+
+    if (known) return known;
+
+    // Tìm khung ngoài có kích thước tương ứng
+    // khi giao diện sử dụng tên class khác.
+    let node = heading.parentElement;
+
+    while (node && node !== document.body) {
+      const rect = node.getBoundingClientRect();
+
+      if (
+        rect.width >= 280 &&
+        rect.height >= 140 &&
+        rect.height <= 650
+      ) {
+        const style = getComputedStyle(node);
+
+        if (
+          style.backgroundColor !==
+          "rgba(0, 0, 0, 0)" &&
+          style.backgroundColor !==
+          "transparent"
+        ) {
+          return node;
+        }
+      }
+
+      node = node.parentElement;
+    }
+
+    return heading.parentElement;
+  }
+
+  // ======================================
+  // 2. TẠO KHU VỰC HIỂN THỊ
+  // ======================================
+
+  function prepareCard(title) {
+    const card = findCard(title);
+
+    if (!card) {
+      console.warn(
+        "Qurio không tìm thấy khung:", title
+      );
+      return null;
+    }
+
+    let content = card.querySelector(
+      ".qth-card-content"
+    );
+
+    if (content) return content;
+
+    // Chỉ cập nhật đúng 2 khung đang trống.
+    // Không ảnh hưởng sidebar và footer.
+    card.innerHTML = `
+      <div class="qth-card-title">
+        <h2>${esc(title)}</h2>
+        <button
+          class="qth-refresh"
+          type="button"
+          data-qth-refresh
+        >
+          ↻ Làm mới
+        </button>
+      </div>
+
+      <div class="qth-card-content">
+        <div class="qth-empty">
+          Đang tải dữ liệu...
+        </div>
+      </div>
+    `;
+
+    return card.querySelector(
+      ".qth-card-content"
+    );
+  }
+
+  // ======================================
+  // 3. CẬP NHẬT THỐNG KÊ NHANH
+  // ======================================
+
+  function setStat(label, value) {
+    const element = [
+      ...document.querySelectorAll(
+        "small, p, span, div"
+      )
+    ].find(el => {
+      if (el.children.length > 0) return false;
+
+      return str(el.textContent)
+        .toLowerCase() === label.toLowerCase();
+    });
+
+    if (!element) return;
+
+    let parent = element.parentElement;
+
+    for (let i = 0; i < 4 && parent; i++) {
+      const strong = parent.querySelector(
+        "strong, .stat-value, .metric-value"
+      );
+
+      if (strong && strong !== element) {
+        strong.textContent = String(value);
+        return;
+      }
+
+      parent = parent.parentElement;
+    }
+  }
+
+  // ======================================
+  // 4. CHUẨN HÓA DANH SÁCH LỚP
+  // ======================================
+
+  function normalizeClasses(data) {
+    const students = list(data.students);
+
+    return list(data.classes).map(item => {
+      const id = str(pick(
+        item.id,
+        item.classId
+      ));
+
+      const name = str(pick(
+        item.name,
+        item.className,
+        item.title,
+        "Lớp chưa đặt tên"
+      ));
+
+      const studentIds = new Set(
+        students
+          .filter(s =>
+            str(s.classId) === id
+          )
+          .map(s => str(pick(
+            s.id,
+            s.userId,
+            s.studentId
+          )))
+          .filter(Boolean)
+      );
+
+      const reportedCount = Number(
+        pick(
+          item.studentCount,
+          item.studentsCount,
+          item.totalStudents
+        )
+      );
+
+      const count = Number.isFinite(reportedCount)
+        ? reportedCount
+        : studentIds.size;
+
+      return {
+        id,
+        name,
+        count,
+        subject: str(pick(
+          item.subject,
+          item.monHoc,
+          ""
+        ))
+      };
+    });
+  }
+
+  // ======================================
+  // 5. HOẠT ĐỘNG GẦN ĐÂY
+  // ======================================
+
+  function normalizeActivities(data) {
+    const items = [];
+
+    const students = new Map(
+      list(data.students).map(student => [
+        str(pick(student.id, student.studentId)),
+        str(pick(
+          student.fullName,
+          student.studentFullName,
+          student.name,
+          student.username,
+          "Học sinh"
+        ))
+      ])
+    );
+
+    const exams = new Map(
+      list(data.exams).map(exam => [
+        str(pick(exam.id, exam.examId)),
+        str(pick(
+          exam.title,
+          exam.name,
+          "Bài kiểm tra"
+        ))
+      ])
+    );
+
+    list(data.attempts).forEach(a => {
+      const status = str(a.status).toLowerCase();
+
+      if ([
+        "pending", "assigned", "draft",
+        "missing", "not_submitted"
+      ].includes(status)) {
+        return;
+      }
+
+      const hasSubmission = [
+        "submitted", "completed",
+        "graded", "finished", "done"
+      ].includes(status) ||
+      Boolean(
+        a.submittedAt ||
+        a.completedAt ||
+        a.finishedAt ||
+        a.gradedAt
+      );
+
+      if (!hasSubmission) return;
+
+      const name = str(pick(
+        a.studentFullName,
+        a.fullName,
+        students.get(str(a.studentId)),
+        "Học sinh"
+      ));
+
+      const exam = str(pick(
+        a.examName,
+        exams.get(str(a.examId)),
+        "bài kiểm tra"
+      ));
+
+      items.push({
+        title: name + " đã nộp bài",
+        detail: exam,
+        icon: "✓",
+        date: pick(
+          a.submittedAt,
+          a.completedAt,
+          a.finishedAt,
+          a.gradedAt,
+          ""
+        )
+      });
+    });
+
+    list(data.assignments).forEach(a => {
+      items.push({
+        title: "Đã giao bài kiểm tra",
+        detail: str(pick(
+          a.examName,
+          exams.get(str(a.examId)),
+          a.title,
+          "Bài tập"
+        )),
+        icon: "✉",
+        date: pick(
+          a.assignedAt,
+          a.createdAt,
+          ""
+        )
+      });
+    });
+
+    // Nếu backend có ghi nhật ký hoạt động,
+    // chỉ lấy các hoạt động do API trả về.
+    list(data.activities).forEach(a => {
+      const title = str(pick(
+        a.title,
+        a.description,
+        a.message
+      ));
+
+      if (!title) return;
+
+      items.push({
+        title,
+        detail: str(pick(
+          a.type,
+          a.action,
+          ""
+        )),
+        icon: "◷",
+        date: pick(
+          a.createdAt,
+          a.timestamp,
+          a.date,
+          ""
+        )
+      });
+    });
+
+    const timestamp = value => {
+      if (!value) return 0;
+      const t = new Date(value).getTime();
+      return Number.isFinite(t) ? t : 0;
+    };
+
+    return items.sort((a, b) =>
+      timestamp(b.date) - timestamp(a.date)
+    ).slice(0, 5);
+  }
+
+  function formatDate(value) {
+    if (!value) return "";
+
+    const d = new Date(value);
+
+    if (Number.isNaN(d.getTime())) {
+      return "";
+    }
+
+    return d.toLocaleDateString("vi-VN");
+  }
+
+  function renderActivities(data) {
+    const el = prepareCard(
+      "Hoạt động gần đây"
+    );
+
+    if (!el) return;
+
+    const items = normalizeActivities(data);
+
+    if (!items.length) {
+      el.innerHTML = `
+        <div class="qth-empty">
+          Chưa ghi nhận hoạt động gần đây.
+          <div>
+            Khi học sinh nộp bài hoặc giáo viên
+            giao bài, hoạt động sẽ xuất hiện tại đây.
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    el.innerHTML = `
+      <div class="qth-list">
+        ${items.map(item => `
+          <div class="qth-item">
+            <div class="qth-icon">
+              ${esc(item.icon)}
+            </div>
+            <div class="qth-info">
+              <strong>
+                ${esc(item.title)}
+              </strong>
+              <small>
+                ${esc(item.detail)}
+                ${item.date
+                  ? " · " + esc(formatDate(item.date))
+                  : ""}
+              </small>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  // ======================================
+  // 6. LỚP HỌC CỦA BẠN
+  // ======================================
+
+  function renderClasses(data) {
+    const el = prepareCard(
+      "Lớp học của bạn"
+    );
+
+    if (!el) return;
+
+    const classes = normalizeClasses(data);
+
+    if (!classes.length) {
+      el.innerHTML = `
+        <div class="qth-empty">
+          Bạn chưa có lớp học nào.
+          <div>
+            Hãy tạo lớp tại mục
+            Quản lý lớp học.
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    el.innerHTML = `
+      <div class="qth-list">
+        ${classes.slice(0, 5).map(c => `
+          <div class="qth-item">
+            <div class="qth-icon">♧</div>
+
+            <div class="qth-info">
+              <strong>${esc(c.name)}</strong>
+              <small>
+                ${esc(
+                  c.subject ||
+                  "Lớp học của giáo viên"
+                )}
+              </small>
+            </div>
+
+            <span class="qth-count">
+              ${c.count} học sinh
+            </span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  // ======================================
+  // 7. ĐỒNG BỘ DỮ LIỆU
+  // ======================================
+
+  async function loadTeacherDashboard() {
+    if (busy) return;
+
+    busy = true;
+
+    document.querySelectorAll(
+      "[data-qth-refresh]"
+    ).forEach(btn => {
+      btn.disabled = true;
+      btn.textContent = "Đang tải...";
+    });
+
+    try {
+      if (!window.QurioAuth?.request) {
+        throw new Error(
+          "Chưa kết nối được tài khoản Qurio."
+        );
+      }
+
+      const response =
+        await window.QurioAuth.request(
+          "teacherHub",
+          { operation: "summary" }
+        );
+
+      if (!response || response.ok === false) {
+        throw new Error(
+          response?.message ||
+          "Không tải được dữ liệu giáo viên."
+        );
+      }
+
+      const data =
+        response.data &&
+        typeof response.data === "object"
+          ? response.data
+          : response.summary &&
+            typeof response.summary === "object"
+          ? response.summary
+          : response;
+
+      // Chỉ hiển thị số liệu thực tế
+      // trong phạm vi backend trả về.
+      const classes = list(data.classes);
+      const exams = list(data.exams);
+      const students = list(data.students);
+
+      setStat("Lớp học", classes.length);
+      setStat("Đề đã tạo", exams.length);
+      setStat("Học sinh", students.length);
+
+      renderActivities(data);
+      renderClasses(data);
+
+      dashboardReady = true;
+
+    } catch (error) {
+      console.error(
+        "[Qurio Teacher Dashboard]",
+        error
+      );
+
+      if (!dashboardReady) {
+        ["Hoạt động gần đây", "Lớp học của bạn"]
+          .forEach(title => {
+            const el = prepareCard(title);
+
+            if (el) {
+              el.innerHTML = `
+                <div class="qth-empty qth-message">
+                  ${esc(error.message)}
+                </div>
+              `;
+            }
+          });
+      }
+
+    } finally {
+      busy = false;
+
+      document.querySelectorAll(
+        "[data-qth-refresh]"
+      ).forEach(btn => {
+        btn.disabled = false;
+        btn.textContent = "↻ Làm mới";
+      });
+    }
+  }
+
+  // ======================================
+  // 8. KHỞI ĐỘNG
+  // ======================================
+
+  function init() {
+    prepareCard("Hoạt động gần đây");
+    prepareCard("Lớp học của bạn");
+
+    document.addEventListener(
+      "click",
+      event => {
+        if (
+          event.target.closest(
+            "[data-qth-refresh]"
+          )
+        ) {
+          loadTeacherDashboard();
+        }
+      }
+    );
+
+    if (window.QurioAuth?.request) {
+      loadTeacherDashboard();
+    } else {
+      window.addEventListener(
+        "load",
+        loadTeacherDashboard,
+        { once: true }
+      );
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      init,
+      { once: true }
+    );
+  } else {
+    init();
+  }
+})();
+</script>
+<!-- END QURIO TEACHER DASHBOARD -->
+*</body>
 </html>

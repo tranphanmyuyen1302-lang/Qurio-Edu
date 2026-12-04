@@ -276,7 +276,8 @@ async function submit(form, label, task) {
     sessionStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(STORAGE_KEY);
   }
-
+  let qurioMePending_ = null;
+let qurioMeToken_ = null;
   window.QurioAuth = {
     async request(action, data = {}) {
   const saved = loadSession();
@@ -333,23 +334,56 @@ JSON.stringify({
     },
 
     async me() {
-      const saved = loadSession();
+  const saved = loadSession();
 
-      if (!saved) {
-        throw new Error('Bạn chưa đăng nhập.');
-      }
+  if (!saved) {
+    throw new Error('Bạn chưa đăng nhập.');
+  }
 
-      if (saved.expiresAt <= Date.now()) {
-        clearSession();
-        throw new Error('Phiên đăng nhập đã hết hạn.');
-      }
+  if (saved.expiresAt <= Date.now()) {
+    clearSession();
+    throw new Error('Phiên đăng nhập đã hết hạn.');
+  }
 
-      const result = await api('me', {
-        token: saved.token
-      });
+  // Tái sử dụng yêu cầu xác thực đang chạy
+  if (
+    qurioMePending_ &&
+    qurioMeToken_ === saved.token
+  ) {
+    return qurioMePending_;
+  }
 
-      return result.user;
-    },
+  qurioMeToken_ = saved.token;
+
+  const pending = (async () => {
+    const result = await api('me', {
+      token: saved.token
+    });
+
+    const current = loadSession();
+
+    if (
+      !current ||
+      current.token !== saved.token ||
+      current.expiresAt <= Date.now()
+    ) {
+      throw new Error('Phiên đăng nhập đã thay đổi.');
+    }
+
+    return result.user;
+  })();
+
+  qurioMePending_ = pending;
+
+  try {
+    return await pending;
+  } finally {
+    if (qurioMePending_ === pending) {
+      qurioMePending_ = null;
+      qurioMeToken_ = null;
+    }
+  }
+},
 
     async logout() {
       const saved = loadSession();
@@ -676,7 +710,7 @@ JSON.stringify({
           );
 
         const idToken =
-          await result.user.getIdToken(true);
+          await result.user.getIdToken();
 
         show('Đang kết nối tài khoản với Qurio…');
 

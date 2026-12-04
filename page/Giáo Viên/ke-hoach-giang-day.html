@@ -209,67 +209,133 @@ body{background:linear-gradient(180deg,#fcfbff 0%,#f8f7fd 62%,#f8f7fd 100%)}
 <label class="field"><span>Nội dung / Hoạt động giảng dạy</span><textarea id="lessonActivities" maxlength="2500" placeholder="Khởi động, hình thành kiến thức, luyện tập, vận dụng..." rows="4"></textarea></label>
 <div class="form-grid"><label class="field"><span>Tài liệu / Học liệu</span><input id="lessonMaterials" maxlength="500" placeholder="Sách giáo khoa, slide, phiếu học tập..."/></label><label class="field"><span>Trạng thái</span><select id="lessonStatus"><option value="planned">Chưa thực hiện</option><option value="done">Đã hoàn thành</option></select></label></div>
 <div class="modal-actions"><button class="outline-btn" id="cancelModal" type="button">Hủy</button><button class="primary" type="submit">Lưu kế hoạch</button></div></form></dialog><div class="teaching-toast" hidden="" id="toast" role="status"></div><script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout.mountTeacher();</script><script>
-(()=>{'use strict';
-const $=id=>document.getElementById(id);
-const STORAGE='qurio_teacher_lesson_plans_v1';
-let plans=[];try{const a=JSON.parse(localStorage.getItem(STORAGE));if(Array.isArray(a))plans=a.filter(p=>p&&typeof p==='object')}catch{}
-let selected=localDate(new Date()),view='week',month=new Date();
-const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const PREFIX = 'QURIO_PLAN_V2:';
+let plans = [], classes = [], selected = localDate(new Date()), view = 'week';
+let busy = false, loaded = false;
+const safe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function localDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function parse(d){return new Date(d+'T12:00:00')}
 function shift(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
-function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(plans))}catch{notify('Không thể lưu trên trình duyệt này.')}}
-function notify(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').hidden=true,2500)}
 const weekStart=d=>shift(d,-(d.getDay()+6)%7);
+function notify(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').hidden=true,3700)}
+function setBusy(value){ busy = value; document.querySelectorAll('#planForm button[type="submit"], #newPlan, #newPlanHero, #quickPlan, #addSelected').forEach(b=>b.disabled=value); }
+async function api(op, data={}) {
+  if (typeof window.QurioAuth?.request !== 'function') throw new Error('Chưa tải được chức năng đăng nhập của Qurio.');
+  const result = await window.QurioAuth.request('teacher', {op, ...data});
+  if (!result || result.ok === false) throw new Error(result?.message || 'Không thể xử lý dữ liệu giáo viên.');
+  return result;
+}
+function decode(record){
+  let extra = {};
+  const raw = String(record.description || '');
+  if(raw.startsWith(PREFIX)){
+    try{ const parsed = JSON.parse(raw.slice(PREFIX.length)); if(parsed && typeof parsed==='object' && !Array.isArray(parsed)) extra=parsed; } catch(e){console.warn('Kế hoạch có dữ liệu chi tiết chưa hợp lệ',e)}
+  } else if(raw) extra.activities = raw;
+  const cls = classes.find(c=>String(c.id)===String(record.classId));
+  return {
+    id:String(record.id||''), title:String(record.title||''), date:String(record.date||''),
+    classId:String(record.classId||''), className:String(extra.className||cls?.name||''),
+    subject:String(extra.subject||cls?.subject||''), start:String(extra.start||''), end:String(extra.end||''),
+    goals:String(extra.goals||''), activities:String(extra.activities||''), materials:String(extra.materials||''),
+    status:record.done?'done':'planned', createdAt:String(record.createdAt||'')
+  };
+}
+function updateClassSuggestions(){
+  const all = [...new Set([...classes.map(c=>c.name),...plans.map(p=>p.className)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+  $('knownClasses').replaceChildren(...all.map(name=>new Option(name, name)));
+}
+function useSnapshot(snapshot){
+  if(!Array.isArray(snapshot.plans)) throw new Error('API chưa trả về danh sách kế hoạch.');
+  classes=Array.isArray(snapshot.classes)?snapshot.classes.map(c=>({id:String(c.id||''),name:String(c.name||''),subject:String(c.subject||'')})):[];
+  plans=snapshot.plans.map(decode).filter(p=>p.id&&/^\d{4}-\d{2}-\d{2}$/.test(p.date));
+  loaded=true;updateClassSuggestions();render();
+}
+async function load(){
+  if(busy)return;
+  setBusy(true);
+  try{ useSnapshot(await api('bootstrap')); }
+  catch(err){ console.error(err);notify('Không tải được kế hoạch từ Google Sheets: '+err.message); }
+  finally{setBusy(false)}
+}
 function render(){
-const done=plans.filter(p=>p.status==='done').length,pct=plans.length?Math.round(done/plans.length*100):0;
-const start=weekStart(parse(selected)),end=shift(start,6);
-$('statAll').textContent=plans.length;$('statWeek').textContent=plans.filter(p=>p.date>=localDate(start)&&p.date<=localDate(end)).length;$('statDone').textContent=done;$('statProgress').textContent=pct+'%';
-$('ringPercent').textContent=pct+'%';$('progressRing').style.background=`conic-gradient(#865de9 ${pct}%,#efe9fc ${pct}%)`;$('legendDone').textContent=done;$('legendPending').textContent=plans.length-done;
-document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-renderCalendar();renderDay();renderList();
+  const done=plans.filter(p=>p.status==='done').length,pct=plans.length?Math.round(done/plans.length*100):0;
+  const start=weekStart(parse(selected)),end=shift(start,6);
+  $('statAll').textContent=plans.length;
+  $('statWeek').textContent=plans.filter(p=>p.date>=localDate(start)&&p.date<=localDate(end)).length;
+  $('statDone').textContent=done;$('statProgress').textContent=pct+'%';
+  $('ringPercent').textContent=pct+'%';
+  $('progressRing').style.background=`conic-gradient(#865de9 ${pct}%,#efe9fc ${pct}%)`;
+  $('legendDone').textContent=done;$('legendPending').textContent=plans.length-done;
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  renderCalendar();renderDay();renderList();
 }
 function renderCalendar(){
-const d=parse(selected),start=weekStart(d),end=shift(start,6);
-if(view==='week'){
-$('periodLabel').textContent=`${start.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})} – ${end.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})}`;
-$('calendar').innerHTML='<div class="week-grid">'+Array.from({length:7},(_,i)=>{const x=shift(start,i),v=localDate(x),n=plans.filter(p=>p.date===v).length;return `<button class="day-card ${v===selected?'selected':''} ${v===localDate(new Date())?'today':''}" data-day="${v}"><div class="day-name">${['T2','T3','T4','T5','T6','T7','CN'][i]}</div><div class="day-number">${x.getDate()}</div><span class="day-count">${n} buổi</span></button>`}).join('')+'</div>';
-}else{
-const y=d.getFullYear(),m=d.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
-$('periodLabel').textContent=first.toLocaleDateString('vi-VN',{month:'long',year:'numeric'});
-let html=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span class="month-head">${x}</span>`).join('');
-for(let i=0;i<offset;i++)html+='<span></span>';
-for(let i=1;i<=days;i++){const v=localDate(new Date(y,m,i));html+=`<button class="month-day ${v===selected?'selected':''} ${v===localDate(new Date())?'today':''} ${plans.some(p=>p.date===v)?'has-items':''}" data-day="${v}">${i}</button>`}
-$('calendar').innerHTML='<div class="month-grid">'+html+'</div>';
-}
+  const d=parse(selected),start=weekStart(d),end=shift(start,6);
+  if(view==='week'){
+    $('periodLabel').textContent=`${start.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})} – ${end.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})}`;
+    $('calendar').innerHTML='<div class="week-grid">'+Array.from({length:7},(_,i)=>{const x=shift(start,i),v=localDate(x),n=plans.filter(p=>p.date===v).length;return `<button type="button" class="day-card ${v===selected?'selected':''} ${v===localDate(new Date())?'today':''}" data-day="${v}"><div class="day-name">${['T2','T3','T4','T5','T6','T7','CN'][i]}</div><div class="day-number">${x.getDate()}</div><span class="day-count">${n} buổi</span></button>`}).join('')+'</div>';
+  }else{
+    const y=d.getFullYear(),m=d.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+    $('periodLabel').textContent=first.toLocaleDateString('vi-VN',{month:'long',year:'numeric'});
+    let html=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span class="month-head">${x}</span>`).join('');
+    for(let i=0;i<offset;i++)html+='<span></span>';
+    for(let i=1;i<=days;i++){const v=localDate(new Date(y,m,i));html+=`<button type="button" class="month-day ${v===selected?'selected':''} ${v===localDate(new Date())?'today':''} ${plans.some(p=>p.date===v)?'has-items':''}" data-day="${v}">${i}</button>`}
+    $('calendar').innerHTML='<div class="month-grid">'+html+'</div>';
+  }
 }
 function renderDay(){
-$('selectedDayTitle').textContent='Buổi dạy · '+parse(selected).toLocaleDateString('vi-VN');
-const items=plans.filter(p=>p.date===selected).sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'));
-$('dayLessons').innerHTML=items.length?items.map(p=>`<div class="lesson-card"><div class="lesson-time">${safe(p.start||'—')}${p.end?' – '+safe(p.end):''}</div><div class="lesson-info"><strong>${safe(p.title)}</strong><small>${safe(p.className)} · ${safe(p.subject)}</small></div><span class="status-pill ${p.status==='done'?'done':''}">${p.status==='done'?'Đã hoàn thành':'Chưa thực hiện'}</span><button class="small-action" data-edit="${safe(p.id)}" aria-label="Chỉnh sửa buổi dạy">✎</button></div>`).join(''):'<div class="empty-state"><span class="empty-art">📚</span></div>';
+  $('selectedDayTitle').textContent='Buổi dạy · '+parse(selected).toLocaleDateString('vi-VN');
+  const items=plans.filter(p=>p.date===selected).sort((a,b)=>(a.start||'99:99').localeCompare(b.start||'99:99'));
+  $('dayLessons').innerHTML=items.length?items.map(p=>`<div class="lesson-card"><div class="lesson-time">${safe(p.start||'—')}${p.end?' – '+safe(p.end):''}</div><div class="lesson-info"><strong>${safe(p.title)}</strong><small>${safe(p.className||'Chưa chọn lớp')} · ${safe(p.subject)}</small></div><span class="status-pill ${p.status==='done'?'done':''}">${p.status==='done'?'Đã hoàn thành':'Chưa thực hiện'}</span><button type="button" class="small-action" data-edit="${safe(p.id)}" aria-label="Chỉnh sửa buổi dạy">✎</button></div>`).join(''):'<div class="empty-state"><span class="empty-art">📚</span>Chưa có buổi dạy trong ngày này.</div>';
 }
 function renderList(){
-const classes=[...new Set(plans.map(p=>p.className).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
-const previous=$('classFilter').value;
-$('classFilter').innerHTML='<option value="">Tất cả lớp</option>'+classes.map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('');
-$('classFilter').value=classes.includes(previous)?previous:'';
-$('knownClasses').innerHTML=classes.map(x=>`<option value="${safe(x)}"></option>`).join('');
-const query=$('planSearch').value.trim().toLocaleLowerCase('vi'),cls=$('classFilter').value,status=$('statusFilter').value;
-const items=plans.filter(p=>(!cls||p.className===cls)&&(!status||p.status===status)&&(!query||[p.title,p.subject,p.className,p.goals,p.activities].join(' ').toLocaleLowerCase('vi').includes(query))).sort((a,b)=>b.date.localeCompare(a.date)||(a.start||'').localeCompare(b.start||''));
-$('planRows').innerHTML=items.length?items.map(p=>`<tr><td><strong>${parse(p.date).toLocaleDateString('vi-VN')}</strong><small>${safe(p.start||'Chưa đặt giờ')}${p.end?' – '+safe(p.end):''}</small></td><td>${safe(p.className)}</td><td>${safe(p.subject)}</td><td><strong>${safe(p.title)}</strong>${p.goals?`<small>${safe(p.goals.slice(0,90))}${p.goals.length>90?'…':''}</small>`:''}</td><td><span class="status-pill ${p.status==='done'?'done':''}">${p.status==='done'?'Đã hoàn thành':'Chưa thực hiện'}</span></td><td><div class="table-actions"><button class="small-action" data-edit="${safe(p.id)}">Sửa</button><button class="small-action" data-toggle="${safe(p.id)}">${p.status==='done'?'Hoàn tác':'Hoàn thành'}</button><button class="small-action delete" data-delete="${safe(p.id)}">Xóa</button></div></td></tr>`).join(''):'<tr><td colspan="6"><div class="empty-state"><span class="empty-art">🗓️</span></div></td></tr>';
-$('listFooter').textContent=items.length+' kế hoạch';
+  const all=[...new Set([...classes.map(c=>c.name),...plans.map(p=>p.className)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const previous=$('classFilter').value;
+  $('classFilter').replaceChildren(new Option('Tất cả lớp',''),...all.map(name=>new Option(name,name)));
+  $('classFilter').value=all.includes(previous)?previous:'';
+  const query=$('planSearch').value.trim().toLocaleLowerCase('vi'),cls=$('classFilter').value,status=$('statusFilter').value;
+  const items=plans.filter(p=>(!cls||p.className===cls)&&(!status||p.status===status)&&(!query||[p.title,p.subject,p.className,p.goals,p.activities].join(' ').toLocaleLowerCase('vi').includes(query))).sort((a,b)=>b.date.localeCompare(a.date)||(a.start||'').localeCompare(b.start||''));
+  $('planRows').innerHTML=items.length?items.map(p=>`<tr><td><strong>${parse(p.date).toLocaleDateString('vi-VN')}</strong><small>${safe(p.start||'Chưa đặt giờ')}${p.end?' – '+safe(p.end):''}</small></td><td>${safe(p.className||'—')}</td><td>${safe(p.subject||'—')}</td><td><strong>${safe(p.title)}</strong>${p.goals?`<small>${safe(p.goals.slice(0,90))}${p.goals.length>90?'…':''}</small>`:''}</td><td><span class="status-pill ${p.status==='done'?'done':''}">${p.status==='done'?'Đã hoàn thành':'Chưa thực hiện'}</span></td><td><div class="table-actions"><button type="button" class="small-action" data-edit="${safe(p.id)}">Sửa</button><button type="button" class="small-action" data-toggle="${safe(p.id)}">${p.status==='done'?'Hoàn tác':'Hoàn thành'}</button><button type="button" class="small-action delete" data-delete="${safe(p.id)}">Xóa</button></div></td></tr>`).join(''):`<tr><td colspan="6"><div class="empty-state"><span class="empty-art">🗓️</span>${loaded?'Chưa có kế hoạch phù hợp.':'Đang tải kế hoạch từ Google Sheets...'}</div></td></tr>`;
+  $('listFooter').textContent=items.length+' kế hoạch';
 }
 function openModal(p=null){
-$('planForm').reset();$('editId').value=p?.id||'';$('modalTitle').textContent=p?'Chỉnh sửa kế hoạch':'Tạo buổi dạy';
-$('lessonTitle').value=p?.title||'';$('lessonClass').value=p?.className||'';$('lessonSubject').value=p?.subject||'';$('lessonDate').value=p?.date||selected;$('lessonStart').value=p?.start||'';$('lessonEnd').value=p?.end||'';$('lessonGoals').value=p?.goals||'';$('lessonActivities').value=p?.activities||'';$('lessonMaterials').value=p?.materials||'';$('lessonStatus').value=p?.status||'planned';$('planDialog').showModal();
+  $('planForm').reset();$('editId').value=p?.id||'';$('modalTitle').textContent=p?'Chỉnh sửa kế hoạch':'Tạo buổi dạy';
+  $('lessonTitle').value=p?.title||'';$('lessonClass').value=p?.className||'';$('lessonSubject').value=p?.subject||'';
+  $('lessonDate').value=p?.date||selected;$('lessonStart').value=p?.start||'';$('lessonEnd').value=p?.end||'';
+  $('lessonGoals').value=p?.goals||'';$('lessonActivities').value=p?.activities||'';$('lessonMaterials').value=p?.materials||'';
+  $('lessonStatus').value=p?.status||'planned';$('planDialog').showModal();
 }
-function onAction(e){
-const b=e.target.closest('button');if(!b)return;
-const id=b.dataset.edit||b.dataset.delete||b.dataset.toggle;if(!id)return;
-const p=plans.find(x=>x.id===id);if(!p)return;
-if(b.dataset.edit){openModal(p);return}
-if(b.dataset.delete){if(confirm('Bạn muốn xóa kế hoạch này?')){plans=plans.filter(x=>x.id!==id);persist();render();notify('Đã xóa kế hoạch.')}return}
-p.status=p.status==='done'?'planned':'done';persist();render();notify('Đã cập nhật trạng thái.');
+function payload(p){
+  const classMatch=classes.find(c=>c.name.toLocaleLowerCase('vi')===p.className.toLocaleLowerCase('vi'));
+  const detail={className:p.className,subject:p.subject,start:p.start,end:p.end,goals:p.goals,activities:p.activities,materials:p.materials};
+  const description=PREFIX+JSON.stringify(detail);
+  if(description.length>3000)throw new Error('Mục tiêu, hoạt động và học liệu quá dài. Vui lòng rút gọn để lưu.');
+  return { ...(p.id?{id:p.id}:{}),title:p.title,date:p.date,classId:classMatch?.id||'',description,done:p.status==='done' };
+}
+async function save(p){
+  if(busy)return;
+  setBusy(true);
+  try{
+    const data=await api('planSave',payload(p));
+    useSnapshot(data);selected=p.date;render();$('planDialog').close();notify('Đã lưu kế hoạch vào Google Sheets.');
+  }catch(err){console.error(err);notify('Lưu thất bại: '+err.message)}
+  finally{setBusy(false)}
+}
+async function onAction(e){
+  const b=e.target.closest('button'),id=b?.dataset.edit||b?.dataset.delete||b?.dataset.toggle;
+  if(!id||busy)return;
+  const p=plans.find(x=>x.id===id);if(!p)return;
+  if(b.dataset.edit){openModal(p);return}
+  if(b.dataset.delete&&!confirm('Bạn có chắc muốn xóa kế hoạch này khỏi Google Sheets?'))return;
+  setBusy(true);
+  try{
+    const result=b.dataset.delete?await api('delete',{entity:'plans',id}):await api('planSave',payload({...p,status:p.status==='done'?'planned':'done'}));
+    useSnapshot(result);notify(b.dataset.delete?'Đã xóa kế hoạch.':'Đã cập nhật trạng thái.');
+  }catch(err){console.error(err);notify('Thao tác thất bại: '+err.message)}
+  finally{setBusy(false)}
 }
 $('dayLessons').addEventListener('click',onAction);$('planRows').addEventListener('click',onAction);
 $('calendar').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){selected=b.dataset.day;render()}});
@@ -280,36 +346,35 @@ $('today').onclick=()=>{selected=localDate(new Date());render()};
 ['newPlan','newPlanHero','quickPlan','addSelected'].forEach(id=>$(id).onclick=()=>openModal());
 $('closeModal').onclick=$('cancelModal').onclick=()=>$('planDialog').close();
 $('planForm').onsubmit=e=>{
-e.preventDefault();
-const start=$('lessonStart').value,end=$('lessonEnd').value;
-if(start&&end&&end<=start){notify('Giờ kết thúc phải sau giờ bắt đầu.');return}
-const title=$('lessonTitle').value.trim(),className=$('lessonClass').value.trim(),subject=$('lessonSubject').value,date=$('lessonDate').value;
-if(!title||!className||!subject||!date){notify('Vui lòng điền đủ các trường bắt buộc.');return}
-const id=$('editId').value,old=plans.find(p=>p.id===id);
-const plan={id:id||(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),title,className,subject,date,start,end,goals:$('lessonGoals').value.trim(),activities:$('lessonActivities').value.trim(),materials:$('lessonMaterials').value.trim(),status:$('lessonStatus').value,createdAt:old?.createdAt||new Date().toISOString()};
-if(id)plans=plans.map(p=>p.id===id?plan:p);else plans.push(plan);
-selected=date;persist();render();$('planDialog').close();notify('Đã lưu kế hoạch giảng dạy.');
+  e.preventDefault();
+  const start=$('lessonStart').value,end=$('lessonEnd').value;
+  if(start&&end&&end<=start){notify('Giờ kết thúc phải sau giờ bắt đầu.');return}
+  const title=$('lessonTitle').value.trim(),className=$('lessonClass').value.trim(),subject=$('lessonSubject').value,date=$('lessonDate').value;
+  if(!title||!className||!subject||!date){notify('Vui lòng điền đủ các trường bắt buộc.');return}
+  const old=plans.find(p=>p.id===$('editId').value);
+  const p={id:old?.id||'',title,className,subject,date,start,end,goals:$('lessonGoals').value.trim(),activities:$('lessonActivities').value.trim(),materials:$('lessonMaterials').value.trim(),status:$('lessonStatus').value};
+  save(p);
 };
 ['planSearch','classFilter','statusFilter'].forEach(id=>$(id).addEventListener(id==='planSearch'?'input':'change',renderList));
-$('topSearch').addEventListener('input',e=>{$('planSearch').value=e.target.value;renderList()});
+$('topSearch')?.addEventListener('input',e=>{$('planSearch').value=e.target.value;renderList()});
 function exportCsv(){
-if(!plans.length){notify('Chưa có kế hoạch để xuất.');return}
-const header=['Ngày dạy','Giờ bắt đầu','Giờ kết thúc','Lớp','Môn học','Tên bài học','Mục tiêu','Hoạt động','Học liệu','Trạng thái'];
-const clean=v=>{let t=String(v??'');if(/^[\\s]*[=+@\\-]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'};
-const rows=plans.map(p=>[p.date,p.start,p.end,p.className,p.subject,p.title,p.goals,p.activities,p.materials,p.status==='done'?'Đã hoàn thành':'Chưa thực hiện']);
-const blob=new Blob(['\ufeff'+[header,...rows].map(r=>r.map(clean).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Qurio_Ke_Hoach_Giang_Day.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  if(!plans.length){notify('Chưa có kế hoạch để xuất.');return}
+  const header=['Ngày dạy','Giờ bắt đầu','Giờ kết thúc','Lớp','Môn học','Tên bài học','Mục tiêu','Hoạt động','Học liệu','Trạng thái'];
+  const clean=v=>{let t=String(v??'');if(/^[\s]*[=+@\-]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'};
+  const rows=plans.map(p=>[p.date,p.start,p.end,p.className,p.subject,p.title,p.goals,p.activities,p.materials,p.status==='done'?'Đã hoàn thành':'Chưa thực hiện']);
+  const blob=new Blob(['\ufeff'+[header,...rows].map(r=>r.map(clean).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Qurio_Ke_Hoach_Giang_Day.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 $('quickExport').onclick=exportCsv;
-const profile=$('profileTrigger'),menu=$('profileMenu');profile.onclick=()=>{menu.hidden=!menu.hidden;profile.setAttribute('aria-expanded',String(!menu.hidden))};
-document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))menu.hidden=true});
-$('backTeacher').onclick=()=>location.href='giao-vien.html';
+const profile=$('profileTrigger'),menu=$('profileMenu');
+if(profile&&menu){profile.onclick=()=>{menu.hidden=!menu.hidden;profile.setAttribute('aria-expanded',String(!menu.hidden))};document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))menu.hidden=true})}
+$('backTeacher')?.addEventListener('click',()=>location.href='giao-vien.html');
 const sidebar=$('sidebar'),backdrop=$('sidebarBackdrop'),toggle=$('sidebarToggle');
-function openSidebar(v){sidebar.classList.toggle('is-open',v);backdrop.hidden=!v;toggle.setAttribute('aria-expanded',String(v))}
-toggle.onclick=()=>openSidebar(!sidebar.classList.contains('is-open'));backdrop.onclick=()=>openSidebar(false);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){openSidebar(false);menu.hidden=true}});
-$('notificationBtn').onclick=()=>notify('Chưa có thông báo mới.');
+if(sidebar&&backdrop&&toggle){function openSidebar(v){sidebar.classList.toggle('is-open',v);backdrop.hidden=!v;toggle.setAttribute('aria-expanded',String(v))}toggle.onclick=()=>openSidebar(!sidebar.classList.contains('is-open'));backdrop.onclick=()=>openSidebar(false);document.addEventListener('keydown',e=>{if(e.key==='Escape'){openSidebar(false);if(menu)menu.hidden=true}})}
+$('notificationBtn')?.addEventListener('click',()=>notify('Chưa có thông báo mới.'));
 $('logoutButton')?.addEventListener('click',()=>location.href='../../Đăng Nhập/dang-nhap.html');
+// The connection script is defer-loaded, so wait for window load before calling it.
+window.addEventListener('load',load,{once:true});
 render();
 })();
 </script><script defer src="../../Chung/qurio-connect.js"></script></body></html>

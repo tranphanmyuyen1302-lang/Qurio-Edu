@@ -264,28 +264,1165 @@ body{background:#faf9ff!important}
 <section class="report-card insights insights-card"><div class="card-head"><div><span class="eyebrow">TỔNG HỢP TỰ ĐỘNG</span><h2>Nhận định và đề xuất giảng dạy</h2><p>Tổng hợp điểm nổi bật và nội dung cần hỗ trợ từ kết quả học tập.</p></div><span class="card-icon mint">✧</span></div><div class="insight-list" id="insightList"></div></section>
 <section class="report-card result-card"><div class="card-head"><div><span class="eyebrow">DỮ LIỆU CHI TIẾT</span><h2>Kết quả học sinh</h2><p>Danh sách các lượt làm bài trong phạm vi báo cáo.</p></div><span class="result-count" id="resultCount">0 kết quả</span></div><div class="table-scroll"><table class="report-table"><thead><tr><th>Học sinh</th><th>Lớp</th><th>Bài kiểm tra</th><th>Môn</th><th>Ngày nộp</th><th>Điểm</th><th>Đánh giá</th></tr></thead><tbody id="resultRows"></tbody></table></div></section>
 </main></div></div><button aria-label="Đóng menu" class="teacher-sidebar-backdrop" hidden="" id="sidebarBackdrop" type="button"></button>
-<div class="smart-toast" hidden="" id="smartToast" role="status"></div><input accept=".json,application/json" hidden="" id="importReportFile" type="file"/><script src="../../Chung/qurio-layout.js"></script><script>window.QurioLayout.mountTeacher();</script><script>(()=>{'use strict';
-const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const list=v=>Array.isArray(v)?v:[],str=v=>String(v??'').trim(),num=v=>v==null||v===''?null:Number.isFinite(Number(v))?Number(v):null;
-const KEY='qurio_smart_report_v1';let raw={classes:[],students:[],exams:[],attempts:[]},data=[],visible=[];
-function normalize(input){const classes=list(input.classes),students=list(input.students),exams=list(input.exams),attempts=list(input.attempts??input.results);const cm=new Map(classes.map(x=>[str(x.id),x])),sm=new Map(students.map(x=>[str(x.id),x])),em=new Map(exams.map(x=>[str(x.id),x]));return attempts.map((a,i)=>{const student=sm.get(str(a.studentId))||{},cl=cm.get(str(a.classId||student.classId))||{},exam=em.get(str(a.examId))||{};const date=str(a.submittedAt||a.createdAt||a.date),score=num(a.score),maxScore=num(a.maxScore)??10;const normalizedScore=score!==null&&maxScore>0?Math.min(10,Math.max(0,score/maxScore*10)):null;const answers=list(a.answers);const errors=list(a.errors).length?list(a.errors):answers.filter(x=>x.isCorrect===false).map(x=>({topic:x.topic||x.chuDe||x.category||'Chưa phân loại'}));return{id:str(a.id)||'attempt'+i,studentId:str(a.studentId),studentName:str(a.studentName||a.hoTen||student.name||student.hoTen)||'Chưa có tên',className:str(a.className||cl.name||cl.tenLop)||'Chưa xác định',examName:str(a.examName||exam.title||exam.name)||'Bài kiểm tra',subject:str(a.subject||exam.subject)||'Chưa phân loại',date,score:normalizedScore,errors:errors.map(e=>typeof e==='string'?{topic:e}:{topic:str(e.topic||e.chuDe)||'Chưa phân loại'})}})}
-function toast(t){$('smartToast').textContent=t;$('smartToast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('smartToast').hidden=true,3200)}
-function populate(id,values,placeholder){const el=$(id),prev=el.value;el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');el.value=values.includes(prev)?prev:''}
-function updateSelects(){populate('filterClass',[...new Set(data.map(x=>x.className))].sort((a,b)=>a.localeCompare(b,'vi')),'Tất cả lớp');populate('filterSubject',[...new Set(data.map(x=>x.subject))].sort((a,b)=>a.localeCompare(b,'vi')),'Tất cả môn học');populate('filterExam',[...new Set(data.map(x=>x.examName))].sort((a,b)=>a.localeCompare(b,'vi')),'Tất cả bài kiểm tra')}
-function dateKey(value){if(!value)return '';const match=value.match(/^\d{4}-\d{2}-\d{2}/);if(match)return match[0];const d=new Date(value);return isNaN(d)?'':d.toISOString().slice(0,10)}
-function fmtDate(value){const k=dateKey(value);return k?k.slice(8,10)+'/'+k.slice(5,7)+'/'+k.slice(0,4):'—'}
-function empty(text){return '<div class="smart-empty"><b>◌</b>'+esc(text)+'</div>'}
-function groups(items,key){const m=new Map();items.forEach(x=>{const k=str(x[key])||'Chưa phân loại';if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return [...m].map(([name,arr])=>({name,arr})).sort((a,b)=>b.arr.length-a.arr.length)}
-function barList(items,valueFn,suffix){if(!items.length)return empty('.');const vals=items.slice(0,6).map(x=>({name:x.name,value:valueFn(x)}));const max=Math.max(...vals.map(x=>x.value),1);return vals.map(x=>`<div class="bar-row"><span>${esc(x.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(3,x.value/max*100)}%"></div></div><b>${esc(x.value.toFixed(suffix===' điểm'?1:0))}${esc(suffix)}</b></div>`).join('')}
-function renderTrend(scored){const el=$('trendChart');const daily=groups(scored.map(x=>({...x,day:dateKey(x.date)})).filter(x=>x.day),'day').map(g=>({day:g.name,score:g.arr.reduce((n,x)=>n+x.score,0)/g.arr.length})).sort((a,b)=>a.day.localeCompare(b.day));if(!daily.length){el.innerHTML=empty('');return}const points=daily.slice(-9),W=660,H=245,left=38,right=18,top=18,bottom=36,iw=W-left-right,ih=H-top-bottom;const coords=points.map((p,i)=>({x:left+(points.length===1?iw/2:i/(points.length-1)*iw),y:top+(10-p.score)/10*ih,score:p.score,day:p.day}));const path=coords.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');let svg=`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ xu hướng điểm trung bình">`;for(let i=0;i<=5;i++){let y=top+i*ih/5;svg+=`<line class="grid-line" x1="${left}" y1="${y}" x2="${W-right}" y2="${y}"/><text class="axis-label" x="${left-11}" y="${y+3}" text-anchor="end">${10-i*2}</text>`}svg+=`<path class="trend-line" d="${path}"/>`;coords.forEach(p=>{svg+=`<circle class="trend-dot" cx="${p.x}" cy="${p.y}" r="5"><title>${esc(p.day)}: ${p.score.toFixed(1)} điểm</title></circle><text class="axis-label" x="${p.x}" y="${H-9}" text-anchor="middle">${esc(p.day.slice(8,10)+'/'+p.day.slice(5,7))}</text>`});el.innerHTML=svg+'</svg>'}
-function render(){const cl=$('filterClass').value,sub=$('filterSubject').value,ex=$('filterExam').value,from=$('filterFrom').value,to=$('filterTo').value,q=$('topSearch').value.toLocaleLowerCase('vi').trim();visible=data.filter(a=>(!cl||a.className===cl)&&(!sub||a.subject===sub)&&(!ex||a.examName===ex)&&(!from||(dateKey(a.date)&&dateKey(a.date)>=from))&&(!to||(dateKey(a.date)&&dateKey(a.date)<=to))&&(!q||[a.studentName,a.className,a.examName,a.subject].join(' ').toLocaleLowerCase('vi').includes(q)));const scored=visible.filter(a=>a.score!==null),avg=scored.length?scored.reduce((n,a)=>n+a.score,0)/scored.length:null,passed=scored.filter(a=>a.score>=5).length,good=scored.filter(a=>a.score>=8).length,mid=scored.filter(a=>a.score>=5&&a.score<8).length,fail=scored.filter(a=>a.score<5).length;const unique=new Set(visible.map(a=>a.studentId||a.studentName+'@'+a.className));$('metricAttempts').textContent=visible.length;$('metricStudents').textContent=unique.size;$('metricAverage').textContent=avg===null?'—':avg.toFixed(1);$('metricPassed').textContent=scored.length?Math.round(passed/scored.length*100)+'%':'—';$('gradeGood').textContent=good;$('gradePass').textContent=mid;$('gradeFail').textContent=fail;$('gradeDonutText').textContent=scored.length?Math.round(passed/scored.length*100)+'%':'—';const g=scored.length?good/scored.length*100:0,p=scored.length?mid/scored.length*100:0;$('gradeDonut').style.background=`conic-gradient(#43cda1 0% ${g}%,#75b4f3 ${g}% ${g+p}%,#f48eb5 ${g+p}% 100%)`;renderTrend(scored);const cls=groups(scored,'className');$('classChart').innerHTML=barList(cls,g=>g.arr.reduce((n,x)=>n+x.score,0)/g.arr.length,' điểm');const topics=groups(visible.flatMap(a=>a.errors),'topic');$('topicChart').innerHTML=barList(topics,g=>g.arr.length,' lỗi');let insights=[];if(!scored.length){insights=[]}else{insights.push({icon:'★',title:'Kết quả học tập',body:`Điểm trung bình hiện tại là ${avg.toFixed(1)}/10 trên ${scored.length} lượt bài có điểm.`});insights.push({icon:'✓',title:'Tỷ lệ đạt yêu cầu',body:`${passed}/${scored.length} lượt bài đạt từ 5 điểm trở lên (${Math.round(passed/scored.length*100)}%).`});if(topics.length)insights.push({icon:'◎',title:'Ưu tiên ôn tập',body:`Chủ đề “${topics[0].name}” có ${topics[0].arr.length} lỗi sai được ghi nhận. Nên rà soát các dạng câu hỏi thuộc chủ đề này.`});else insights.push({icon:'✦',title:'Phân tích chủ đề',body:'Cần dữ liệu câu trả lời sai hoặc danh sách lỗi để nhận diện chủ đề cần cải thiện.'})} $('insightList').innerHTML=insights.length?insights.map(x=>`<article class="insight-item"><span class="insight-icon">${esc(x.icon)}</span><div><strong>${esc(x.title)}</strong><p>${esc(x.body)}</p></div></article>`).join(''):'<div class="insight-empty"><span class="insight-empty-icon">▤</span><div></div></div>';$('resultCount').textContent=visible.length+' kết quả';$('resultRows').innerHTML=visible.length?visible.slice().sort((a,b)=>dateKey(b.date).localeCompare(dateKey(a.date))).map(a=>`<tr><td><strong>${esc(a.studentName)}</strong></td><td>${esc(a.className)}</td><td>${esc(a.examName)}</td><td>${esc(a.subject)}</td><td>${esc(fmtDate(a.date))}</td><td><strong>${a.score===null?'—':a.score.toFixed(1)}</strong></td><td><span class="grade-pill ${a.score===null?'none':a.score>=8?'good':a.score>=5?'pass':'fail'}">${a.score===null?'Chưa chấm':a.score>=8?'Giỏi':a.score>=5?'Đạt':'Chưa đạt'}</span></td></tr>`).join(''):'<tr><td colspan="7">'+empty(' trong phạm vi đã chọn.')+'</td></tr>'}
-function exportCsv(){if(!visible.length){toast('Chưa có dữ liệu để xuất báo cáo.');return}const header=['Học sinh','Lớp','Môn học','Bài kiểm tra','Ngày nộp','Điểm / 10','Số lỗi'];const rows=visible.map(a=>[a.studentName,a.className,a.subject,a.examName,fmtDate(a.date),a.score===null?'':a.score.toFixed(1),a.errors.length]);const cell=v=>{let s=String(v??'');if(/^\s*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};const csv='\ufeff'+[header,...rows].map(row=>row.map(cell).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='Qurio_Bao_Cao_Thong_Minh.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
-$('exportReport').onclick=exportCsv;$('printReport').onclick=()=>window.print();['filterClass','filterSubject','filterExam','filterFrom','filterTo'].forEach(id=>$(id).addEventListener('change',render));$('topSearch').addEventListener('input',render);$('clearFilters').onclick=()=>{['filterClass','filterSubject','filterExam','filterFrom','filterTo','topSearch'].forEach(id=>$(id).value='');render()};
-const sidebar=$('sidebar'),backdrop=$('sidebarBackdrop'),toggle=$('sidebarToggle');function showMenu(open){sidebar.classList.toggle('is-open',open);backdrop.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}toggle.onclick=()=>showMenu(!sidebar.classList.contains('is-open'));backdrop.onclick=()=>showMenu(false);$('backTeacher').onclick=()=>location.href='giao-vien.html';const profile=$('profileTrigger'),menu=$('profileMenu');profile.onclick=()=>{menu.hidden=!menu.hidden;profile.setAttribute('aria-expanded',String(!menu.hidden))};document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))menu.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);menu.hidden=true}});$('notificationBtn').onclick=()=>toast('Chưa có thông báo mới.');
-// Optional integration: call window.QurioSmartReport.setData({classes,students,exams,attempts}) from an authorized backend.
-function setData(value){if(!value||typeof value!=='object'||!Array.isArray(value.attempts??value.results))throw Error('Dữ liệu báo cáo không hợp lệ');raw=value;data=normalize(value);updateSelects();render()}
-window.QurioSmartReport={setData};
-try{const stored=localStorage.getItem(KEY);if(stored){setData(JSON.parse(stored))}else{setData(raw)}}catch(e){setData(raw)}
-})();</script><script>
+<div class="smart-toast" hidden="" id="smartToast" role="status"></div><input accept=".json,application/json" hidden="" id="importReportFile" type="file"/><script src="../../Chung/qurio-layout.js"></script>
+<script src="../../Chung/chung.js"></script>
+<script src="../../Chung/qurio-account-ui.js"></script>
+<script>window.QurioLayout.mountTeacher();</script>
+<script>
+(function () {
+  "use strict";
+
+  // ============================================
+  // QURIO - BÁO CÁO THÔNG MINH GIÁO VIÊN
+  // Google Sheets + Apps Script / teacherHub
+  // ============================================
+
+  const $ = id => document.getElementById(id);
+
+  const esc = value => String(value ?? "")
+    .replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char]));
+
+  const text = value => String(value ?? "").trim();
+  const arr = value => Array.isArray(value) ? value : [];
+
+  const number = value => {
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const pick = (...values) =>
+    values.find(v => v !== null &&
+      v !== undefined && String(v).trim() !== "");
+
+  let database = {
+    classes: [],
+    students: [],
+    exams: [],
+    assignments: [],
+    attempts: []
+  };
+
+  let reports = [];
+  let filtered = [];
+  let loading = false;
+  let lastError = "";
+
+  // ============================================
+  // 1. THÔNG BÁO
+  // ============================================
+
+  function toast(message) {
+    const element = $("smartToast");
+    if (!element) return;
+
+    element.textContent = message;
+    element.hidden = false;
+
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => {
+      element.hidden = true;
+    }, 3500);
+  }
+
+  function empty(message) {
+    return `
+      <div class="smart-empty">
+        <b>◎</b>
+        ${esc(message)}
+      </div>
+    `;
+  }
+
+  function dateKey(value) {
+    if (!value) return "";
+
+    const s = String(value);
+    const match = s.match(/^\d{4}-\d{2}-\d{2}/);
+
+    if (match) return match[0];
+
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function formatDate(value) {
+    const d = dateKey(value);
+    if (!d) return "—";
+
+    return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  }
+
+  // ============================================
+  // 2. NHẬN DIỆN KẾT QUẢ HỌC SINH
+  // ============================================
+
+  function submitted(attempt) {
+    const status = text(
+      attempt.status || attempt.trangThai
+    ).toLowerCase();
+
+    if (
+      attempt._assignmentExpected === true ||
+      attempt._pending === true
+    ) return false;
+
+    if ([
+      "pending", "assigned", "not_submitted",
+      "missing", "draft", "chua_nop"
+    ].includes(status)) {
+      return false;
+    }
+
+    if ([
+      "submitted", "completed", "graded",
+      "finished", "done", "da_nop"
+    ].includes(status)) {
+      return true;
+    }
+
+    return Boolean(
+      attempt.submittedAt ||
+      attempt.completedAt ||
+      attempt.finishedAt ||
+      attempt.gradedAt ||
+      attempt.score !== undefined &&
+      attempt.score !== null &&
+      attempt.score !== ""
+    );
+  }
+
+  function studentName(student, attempt) {
+    return text(pick(
+      attempt.studentFullName,
+      attempt.fullName,
+      attempt.hoTen,
+      student.fullName,
+      student.studentFullName,
+      student.hoTen,
+      student.HoTen,
+      student.displayName,
+      attempt.studentName,
+      student.name,
+      student.username,
+      "Chưa xác định"
+    ));
+  }
+
+  function extractErrors(attempt) {
+    const errors = arr(
+      attempt.errors || attempt.mistakes
+    );
+
+    if (errors.length) {
+      return errors.map(error => ({
+        topic: text(
+          typeof error === "string"
+            ? error
+            : pick(
+                error.topic,
+                error.chuDe,
+                error.category,
+                error.knowledge,
+                "Chưa phân loại"
+              )
+        )
+      }));
+    }
+
+    return arr(
+      attempt.answers || attempt.responses
+    )
+      .filter(answer =>
+        answer.isCorrect === false ||
+        answer.correct === false
+      )
+      .map(answer => ({
+        topic: text(pick(
+          answer.topic,
+          answer.chuDe,
+          answer.category,
+          answer.knowledge,
+          "Chưa phân loại"
+        ))
+      }));
+  }
+
+  function normalize(data) {
+    const classes = arr(data.classes);
+    const students = arr(data.students);
+    const exams = arr(data.exams);
+
+    const classMap = new Map(
+      classes.map(item => [
+        text(item.id || item.classId),
+        item
+      ])
+    );
+
+    const studentMap = new Map(
+      students.map(item => [
+        text(item.id || item.studentId),
+        item
+      ])
+    );
+
+    const examMap = new Map(
+      exams.map(item => [
+        text(item.id || item.examId),
+        item
+      ])
+    );
+
+    return arr(data.attempts || data.results)
+      .filter(submitted)
+      .map((attempt, index) => {
+        const studentId = text(
+          attempt.studentId || attempt.userId
+        );
+
+        const student = studentMap.get(studentId) || {};
+
+        const classId = text(
+          attempt.classId || student.classId
+        );
+
+        const classroom = classMap.get(classId) || {};
+
+        const exam = examMap.get(
+          text(attempt.examId)
+        ) || {};
+
+        const rawScore = number(
+          pick(attempt.score, attempt.diem)
+        );
+
+        const maxScore = number(
+          pick(
+            attempt.maxScore,
+            attempt.totalScore,
+            exam.maxScore,
+            10
+          )
+        );
+
+        const score = rawScore !== null &&
+          maxScore !== null && maxScore > 0
+          ? Math.max(
+              0,
+              Math.min(10, rawScore / maxScore * 10)
+            )
+          : null;
+
+        return {
+          id: text(attempt.id || "result-" + index),
+          studentId,
+          studentName: studentName(student, attempt),
+
+          className: text(pick(
+            attempt.className,
+            classroom.name,
+            classroom.className,
+            student.className,
+            "Chưa xác định"
+          )),
+
+          examName: text(pick(
+            attempt.examName,
+            attempt.title,
+            exam.title,
+            exam.name,
+            "Bài kiểm tra"
+          )),
+
+          subject: text(pick(
+            attempt.subject,
+            exam.subject,
+            "Chưa phân loại"
+          )),
+
+          date: dateKey(pick(
+            attempt.submittedAt,
+            attempt.completedAt,
+            attempt.finishedAt,
+            attempt.gradedAt,
+            attempt.createdAt
+          )),
+
+          score,
+          errors: extractErrors(attempt)
+        };
+      });
+  }
+
+  // ============================================
+  // 3. KẾT NỐI BACKEND QURIO
+  // ============================================
+
+  async function loadData() {
+    if (loading) return;
+    loading = true;
+    lastError = "";
+
+    const refresh = $("refreshSmartReport");
+    if (refresh) {
+      refresh.disabled = true;
+      refresh.textContent = "Đang đồng bộ...";
+    }
+
+    try {
+      if (
+        !window.QurioAuth ||
+        typeof window.QurioAuth.request !== "function"
+      ) {
+        throw new Error(
+          "Chưa khởi tạo kết nối API Qurio. " +
+          "Hãy kiểm tra chung.js và đăng nhập giáo viên."
+        );
+      }
+
+      const result = await window.QurioAuth.request(
+        "teacherHub",
+        { operation: "summary" }
+      );
+
+      if (!result || result.ok === false) {
+        throw new Error(
+          result?.message ||
+          "Không thể lấy dữ liệu từ máy chủ."
+        );
+      }
+
+      const source = result.data &&
+        typeof result.data === "object"
+        ? result.data
+        : result.summary &&
+          typeof result.summary === "object"
+        ? result.summary
+        : result;
+
+      database = {
+        classes: arr(source.classes),
+        students: arr(source.students),
+        exams: arr(source.exams),
+        assignments: arr(source.assignments),
+        attempts: arr(
+          source.attempts || source.results
+        )
+      };
+
+      reports = normalize(database);
+
+      updateFilters();
+      render();
+
+      toast(
+        "Đồng bộ thành công: " +
+        reports.length + " bài đã nộp."
+      );
+
+    } catch (error) {
+      console.error(
+        "[Qurio Smart Report]",
+        error
+      );
+
+      // Không hiển thị dữ liệu cũ như dữ liệu mới.
+      database = {
+        classes: [],
+        students: [],
+        exams: [],
+        assignments: [],
+        attempts: []
+      };
+
+      reports = [];
+      lastError = error.message ||
+        "Không kết nối được CSDL.";
+
+      updateFilters();
+      render();
+
+      toast(lastError);
+
+    } finally {
+      loading = false;
+
+      if (refresh) {
+        refresh.disabled = false;
+        refresh.textContent = "↻ Làm mới dữ liệu";
+      }
+    }
+  }
+
+  // ============================================
+  // 4. BỘ LỌC
+  // ============================================
+
+  function populate(id, values, placeholder) {
+    const element = $(id);
+    if (!element) return;
+
+    const selected = element.value;
+
+    const unique = [...new Set(
+      values.filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "vi"));
+
+    element.innerHTML =
+      `<option value="">${esc(placeholder)}</option>` +
+      unique.map(value =>
+        `<option value="${esc(value)}">${esc(value)}</option>`
+      ).join("");
+
+    element.value = unique.includes(selected)
+      ? selected
+      : "";
+  }
+
+  function updateFilters() {
+    populate(
+      "filterClass",
+      reports.map(x => x.className),
+      "Tất cả lớp"
+    );
+
+    populate(
+      "filterSubject",
+      reports.map(x => x.subject),
+      "Tất cả môn học"
+    );
+
+    populate(
+      "filterExam",
+      reports.map(x => x.examName),
+      "Tất cả bài kiểm tra"
+    );
+  }
+
+  function getFilters() {
+    const value = id => $(id)?.value || "";
+
+    return {
+      className: value("filterClass"),
+      subject: value("filterSubject"),
+      exam: value("filterExam"),
+      from: value("filterFrom"),
+      to: value("filterTo"),
+      query: value("topSearch")
+        .toLocaleLowerCase("vi")
+        .trim()
+    };
+  }
+
+  function filterReports() {
+    const f = getFilters();
+
+    return reports.filter(a => {
+      if (
+        f.className &&
+        a.className !== f.className
+      ) return false;
+
+      if (
+        f.subject &&
+        a.subject !== f.subject
+      ) return false;
+
+      if (
+        f.exam &&
+        a.examName !== f.exam
+      ) return false;
+
+      if (
+        f.from &&
+        (!a.date || a.date < f.from)
+      ) return false;
+
+      if (
+        f.to &&
+        (!a.date || a.date > f.to)
+      ) return false;
+
+      if (f.query) {
+        const search = [
+          a.studentName,
+          a.className,
+          a.examName,
+          a.subject
+        ].join(" ").toLocaleLowerCase("vi");
+
+        if (!search.includes(f.query)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }
+
+  // ============================================
+  // 5. HÀM THỐNG KÊ
+  // ============================================
+
+  function group(items, key) {
+    const map = new Map();
+
+    items.forEach(item => {
+      const name = text(item[key]) ||
+        "Chưa phân loại";
+
+      if (!map.has(name)) map.set(name, []);
+      map.get(name).push(item);
+    });
+
+    return [...map].map(([name, items]) => ({
+      name,
+      items
+    }));
+  }
+
+  function average(items) {
+    const scored = items.filter(
+      item => item.score !== null
+    );
+
+    if (!scored.length) return null;
+
+    return scored.reduce(
+      (sum, item) => sum + item.score,
+      0
+    ) / scored.length;
+  }
+
+  function drawBars(containerId, groups, type) {
+    const el = $(containerId);
+    if (!el) return;
+
+    if (!groups.length) {
+      el.innerHTML = empty(
+        "Chưa đủ dữ liệu để hiển thị."
+      );
+      return;
+    }
+
+    const values = groups.slice(0, 6).map(g => ({
+      name: g.name,
+      value: type === "score"
+        ? average(g.items)
+        : g.items.length
+    })).filter(x => x.value !== null);
+
+    if (!values.length) {
+      el.innerHTML = empty(
+        "Chưa có dữ liệu phù hợp."
+      );
+      return;
+    }
+
+    const max = Math.max(
+      1,
+      ...values.map(v => v.value)
+    );
+
+    el.innerHTML = values.map(item => {
+      const width = Math.max(
+        2,
+        item.value / max * 100
+      );
+
+      const label = type === "score"
+        ? item.value.toFixed(1)
+        : String(item.value);
+
+      return `
+        <div class="bar-row">
+          <span>${esc(item.name)}</span>
+          <div class="bar-track">
+            <div
+              class="bar-fill"
+              style="width:${width}%"
+            ></div>
+          </div>
+          <b>${esc(label)}</b>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ============================================
+  // 6. BIỂU ĐỒ XU HƯỚNG
+  // ============================================
+
+  function renderTrend(scored) {
+    const element = $("trendChart");
+    if (!element) return;
+
+    const byDay = group(
+      scored
+        .filter(a => a.date)
+        .map(a => ({
+          ...a,
+          day: a.date
+        })),
+      "day"
+    ).map(g => ({
+      day: g.name,
+      score: average(g.items)
+    })).sort((a, b) =>
+      a.day.localeCompare(b.day)
+    ).slice(-9);
+
+    if (!byDay.length) {
+      element.innerHTML = empty(
+        "Chưa có kết quả theo thời gian."
+      );
+      return;
+    }
+
+    const W = 660;
+    const H = 245;
+    const left = 40;
+    const right = 20;
+    const top = 20;
+    const bottom = 38;
+
+    const iw = W - left - right;
+    const ih = H - top - bottom;
+
+    const points = byDay.map((item, i) => ({
+      x: left + (
+        byDay.length === 1
+          ? iw / 2
+          : i / (byDay.length - 1) * iw
+      ),
+
+      y: top + (
+        10 - item.score
+      ) / 10 * ih,
+
+      ...item
+    }));
+
+    const path = points.map((p, i) =>
+      `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+    ).join(" ");
+
+    let svg = `
+      <svg class="trend-svg"
+           viewBox="0 0 ${W} ${H}"
+           role="img"
+           aria-label="Xu hướng điểm trung bình">
+    `;
+
+    for (let i = 0; i <= 5; i++) {
+      const y = top + i * ih / 5;
+
+      svg += `
+        <line class="grid-line"
+              x1="${left}"
+              y1="${y}"
+              x2="${W - right}"
+              y2="${y}"></line>
+        <text class="axis-label"
+              x="${left - 12}"
+              y="${y + 3}"
+              text-anchor="end">
+          ${10 - i * 2}
+        </text>
+      `;
+    }
+
+    svg += `
+      <path class="trend-line" d="${path}"></path>
+    `;
+
+    points.forEach(p => {
+      svg += `
+        <circle class="trend-dot"
+                cx="${p.x}"
+                cy="${p.y}"
+                r="5">
+          <title>
+            ${esc(p.day)}: ${p.score.toFixed(1)} điểm
+          </title>
+        </circle>
+        <text class="axis-label"
+              x="${p.x}"
+              y="${H - 9}"
+              text-anchor="middle">
+          ${esc(p.day.slice(8,10) + "/" + p.day.slice(5,7))}
+        </text>
+      `;
+    });
+
+    element.innerHTML = svg + "</svg>";
+  }
+
+  // ============================================
+  // 7. NHẬN ĐỊNH TỪ DỮ LIỆU
+  // ============================================
+
+  function renderInsights(scored, topics) {
+    const element = $("insightList");
+    if (!element) return;
+
+    const insights = [];
+
+    if (scored.length) {
+      const avg = average(scored);
+      const passed = scored.filter(
+        a => a.score >= 5
+      ).length;
+
+      insights.push({
+        icon: "★",
+        title: "Kết quả học tập",
+        body:
+          "Điểm trung bình của " +
+          scored.length +
+          " bài đã chấm là " +
+          avg.toFixed(1) + "/10."
+      });
+
+      insights.push({
+        icon: "✓",
+        title: "Tỷ lệ đạt yêu cầu",
+        body:
+          passed + "/" + scored.length +
+          " bài đạt từ 5 điểm trở lên."
+      });
+    }
+
+    if (topics.length) {
+      const most = topics[0];
+
+      insights.push({
+        icon: "◎",
+        title: "Chủ đề cần ưu tiên",
+        body:
+          "Chủ đề " + most.name +
+          " có " + most.items.length +
+          " lỗi sai được ghi nhận. " +
+          "Giáo viên có thể ưu tiên củng cố."
+      });
+    }
+
+    if (!insights.length) {
+      element.innerHTML = `
+        <div class="insight-empty">
+          <span class="insight-empty-icon">▤</span>
+          <div>
+            <strong>Chưa có đủ dữ liệu phân tích</strong>
+            <p>
+              Nhận định sẽ xuất hiện sau khi
+              học sinh nộp bài và có kết quả chấm.
+            </p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    element.innerHTML = insights.map(item => `
+      <article class="insight-item">
+        <span class="insight-icon">
+          ${esc(item.icon)}
+        </span>
+        <div>
+          <strong>${esc(item.title)}</strong>
+          <p>${esc(item.body)}</p>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  // ============================================
+  // 8. HIỂN THỊ BÁO CÁO
+  // ============================================
+
+  function render() {
+    filtered = filterReports();
+
+    const scored = filtered.filter(
+      item => item.score !== null
+    );
+
+    const avg = average(scored);
+    const passed = scored.filter(
+      item => item.score >= 5
+    ).length;
+
+    const good = scored.filter(
+      item => item.score >= 8
+    ).length;
+
+    const medium = scored.filter(
+      item => item.score >= 5 &&
+        item.score < 8
+    ).length;
+
+    const weak = scored.filter(
+      item => item.score < 5
+    ).length;
+
+    const students = new Set(
+      filtered.map(item =>
+        item.studentId ||
+        item.studentName + "|" + item.className
+      )
+    );
+
+    const write = (id, value) => {
+      const el = $(id);
+      if (el) el.textContent = value;
+    };
+
+    write("metricAttempts", filtered.length);
+    write("metricStudents", students.size);
+
+    write(
+      "metricAverage",
+      avg === null ? "—" : avg.toFixed(1)
+    );
+
+    write(
+      "metricPassed",
+      scored.length
+        ? Math.round(
+            passed / scored.length * 100
+          ) + "%"
+        : "—"
+    );
+
+    write("gradeGood", good);
+    write("gradePass", medium);
+    write("gradeFail", weak);
+
+    write(
+      "gradeDonutText",
+      scored.length
+        ? Math.round(
+            passed / scored.length * 100
+          ) + "%"
+        : "—"
+    );
+
+    const donut = $("gradeDonut");
+
+    if (donut) {
+      const g = scored.length
+        ? good / scored.length * 100
+        : 0;
+
+      const m = scored.length
+        ? medium / scored.length * 100
+        : 0;
+
+      donut.style.background = scored.length
+        ? `conic-gradient(
+            #43cda1 0% ${g}%,
+            #75b4f3 ${g}% ${g + m}%,
+            #f48eb5 ${g + m}% 100%
+          )`
+        : "#ede7f5";
+    }
+
+    renderTrend(scored);
+
+    // Điểm trung bình theo lớp
+    const classes = group(
+      scored,
+      "className"
+    ).sort((a, b) =>
+      (average(b.items) || 0) -
+      (average(a.items) || 0)
+    );
+
+    drawBars("classChart", classes, "score");
+
+    // Chủ đề sai nhiều nhất
+    const errors = filtered.flatMap(
+      item => item.errors
+    );
+
+    const topics = group(errors, "topic")
+      .sort((a, b) =>
+        b.items.length - a.items.length
+      );
+
+    drawBars("topicChart", topics, "count");
+
+    renderInsights(scored, topics);
+
+    write(
+      "resultCount",
+      filtered.length + " kết quả"
+    );
+
+    const tbody = $("resultRows");
+    if (!tbody) return;
+
+    if (!filtered.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7">
+            ${empty(
+              lastError ||
+              "Chưa có bài đã nộp trong phạm vi đã chọn."
+            )}
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = filtered
+      .slice()
+      .sort((a, b) =>
+        b.date.localeCompare(a.date)
+      )
+      .map(item => {
+        const score = item.score;
+
+        const status = score === null
+          ? "Chưa chấm"
+          : score >= 8
+          ? "Giỏi"
+          : score >= 5
+          ? "Đạt"
+          : "Chưa đạt";
+
+        const color = score === null
+          ? "none"
+          : score >= 8
+          ? "good"
+          : score >= 5
+          ? "pass"
+          : "fail";
+
+        return `
+          <tr>
+            <td>
+              <strong>${esc(item.studentName)}</strong>
+            </td>
+            <td>${esc(item.className)}</td>
+            <td>${esc(item.examName)}</td>
+            <td>${esc(item.subject)}</td>
+            <td>${esc(formatDate(item.date))}</td>
+            <td>
+              <strong>
+                ${score === null ? "—" : score.toFixed(1)}
+              </strong>
+            </td>
+            <td>
+              <span class="grade-pill ${color}">
+                ${status}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+  }
+
+  // ============================================
+  // 9. XUẤT CSV
+  // ============================================
+
+  function exportCSV() {
+    if (!filtered.length) {
+      toast("Chưa có dữ liệu để xuất báo cáo.");
+      return;
+    }
+
+    const rows = [
+      [
+        "Học sinh",
+        "Lớp",
+        "Bài kiểm tra",
+        "Môn học",
+        "Ngày nộp",
+        "Điểm / 10",
+        "Số lỗi sai"
+      ],
+      ...filtered.map(item => [
+        item.studentName,
+        item.className,
+        item.examName,
+        item.subject,
+        formatDate(item.date),
+        item.score === null
+          ? ""
+          : item.score.toFixed(1),
+        item.errors.length
+      ])
+    ];
+
+    const cell = value => {
+      let s = String(value ?? "");
+
+      if (/^\s*[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
+
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+
+    const csv = "\ufeff" + rows
+      .map(row => row.map(cell).join(","))
+      .join("\r\n");
+
+    const blob = new Blob(
+      [csv],
+      { type: "text/csv;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download =
+      "Qurio_Bao_Cao_Thong_Minh.csv";
+
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    setTimeout(
+      () => URL.revokeObjectURL(url),
+      1500
+    );
+  }
+
+  // ============================================
+  // 10. SỰ KIỆN GIAO DIỆN
+  // ============================================
+
+  function bindEvents() {
+    $("exportReport")?.addEventListener(
+      "click", exportCSV
+    );
+
+    $("printReport")?.addEventListener(
+      "click", () => window.print()
+    );
+
+    [
+      "filterClass",
+      "filterSubject",
+      "filterExam",
+      "filterFrom",
+      "filterTo"
+    ].forEach(id => {
+      $(id)?.addEventListener("change", render);
+    });
+
+    $("topSearch")?.addEventListener(
+      "input", render
+    );
+
+    $("clearFilters")?.addEventListener(
+      "click",
+      () => {
+        [
+          "filterClass",
+          "filterSubject",
+          "filterExam",
+          "filterFrom",
+          "filterTo",
+          "topSearch"
+        ].forEach(id => {
+          if ($(id)) $(id).value = "";
+        });
+
+        render();
+      }
+    );
+
+    $("refreshSmartReport")?.addEventListener(
+      "click",
+      loadData
+    );
+
+    // Thanh điều hướng đã được xử lý
+    // bởi qurio-layout.js.
+  }
+
+  // ============================================
+  // 11. TẠO NÚT LÀM MỚI
+  // ============================================
+
+  function createRefreshButton() {
+    if ($("refreshSmartReport")) return;
+
+    const button = document.createElement("button");
+
+    button.id = "refreshSmartReport";
+    button.type = "button";
+    button.className = "smart-btn secondary";
+    button.textContent = "↻ Làm mới dữ liệu";
+
+    // Đặt cạnh nút xuất CSV, in PDF.
+    const target = $("exportReport");
+
+    if (target?.parentElement) {
+      target.parentElement.appendChild(button);
+    } else {
+      document.querySelector(
+        ".smart-hero .hero-buttons"
+      )?.appendChild(button);
+    }
+  }
+
+  // ============================================
+  // 12. KHỞI ĐỘNG
+  // ============================================
+
+  function initialize() {
+    createRefreshButton();
+    bindEvents();
+
+    updateFilters();
+    render();
+
+    // Chờ các file kết nối của Qurio khởi tạo.
+    if (window.QurioAuth?.request) {
+      loadData();
+    } else {
+      window.addEventListener(
+        "load",
+        loadData,
+        { once: true }
+      );
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      initialize,
+      { once: true }
+    );
+  } else {
+    initialize();
+  }
+
+})();
+</script>
+<script>
 (()=>{const p=document.getElementById('profileTrigger'),m=document.getElementById('profileMenu');if(p&&m){p.setAttribute('aria-controls','profileMenu');p.addEventListener('click',()=>{queueMicrotask(()=>p.setAttribute('aria-expanded',String(!m.hidden)))})}const footYear=document.querySelector('[data-footer-year]');if(footYear)footYear.textContent=new Date().getFullYear()})();
 </script><script defer src="../../Chung/qurio-connect.js"></script></body></html>

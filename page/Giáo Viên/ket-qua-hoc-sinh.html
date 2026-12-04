@@ -1466,13 +1466,15 @@ a { color: inherit; text-decoration: none; }
             </p>
           </div>
 
+          <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn" id="refreshResults" type="button" style="background:#f1eaff;color:#6d40d6">↻ Làm mới</button>
           <button
             class="btn"
             id="exportBtn"
             type="button"
           >
             ↓ Xuất CSV
-          </button>
+          </button></div>
         </div>
 
         <div class="filters">
@@ -1656,7 +1658,9 @@ if (window.QurioLayout?.mountTeacher) {
 
 <script src="../../Chung/chung.js"></script>
 <script src="../../Chung/qurio-account-ui.js"></script>
-<script src="../../Chung/qurio-teacher-hub.js"></script>
+
+<script src="../../Chung/qurio-teacher-hub.js?v=20261130-02"></script>
+
 
 <!-- ===== CHỨC NĂNG TRANG KẾT QUẢ ===== -->
 
@@ -1719,104 +1723,45 @@ if (window.QurioLayout?.mountTeacher) {
   // CHUẨN HÓA DỮ LIỆU
   // ===========================
 
+  // Chỉ dùng dữ liệu thực do API Giáo viên trả về.
+  // Khóa giao bài theo student/class/exam (không nhân đôi lượt chưa nộp).
   function norm(raw) {
-    raw = raw && typeof raw === "object"
-      ? raw
-      : {};
-
+    const source = raw && typeof raw === "object" ? raw : {};
+    const arr = k => Array.isArray(source[k]) ? source[k] : [];
     const output = {
-      classes: Array.isArray(raw.classes)
-        ? raw.classes : [],
-
-      students: Array.isArray(raw.students)
-        ? raw.students : [],
-
-      exams: Array.isArray(raw.exams)
-        ? raw.exams : [],
-
-      assignments: Array.isArray(raw.assignments)
-        ? raw.assignments : [],
-
-      attempts: Array.isArray(raw.attempts)
-        ? raw.attempts.map(a => ({ ...a }))
-        : []
+      classes: arr("classes"), students: arr("students"),
+      exams: arr("exams"), assignments: arr("assignments"),
+      attempts: arr("attempts").filter(a => a && typeof a === "object").map(a => ({...a}))
     };
-
-    // Hiển thị "Chưa nộp" đối với học sinh
-    // đã được giao bài nhưng chưa có bài làm.
-
-    const key = (student, classId, examId) =>
-      [
-        str(student),
-        str(classId),
-        str(examId)
-      ].join("::");
-
+    const id = v => str(v ?? "").trim();
+    const key = (studentId,classId,examId) => [id(studentId),id(classId),id(examId)].join("::");
+    const studentClass = student => id(student.classId ?? student.classID ?? student.lopId);
     const existing = new Set();
-
     for (const a of output.attempts) {
-      if (a.studentId && a.classId && a.examId) {
-        existing.add(
-          key(a.studentId, a.classId, a.examId)
-        );
-      }
+      const student = output.students.find(s => id(s.id) === id(a.studentId));
+      const c = id(a.classId) || (student ? studentClass(student) : "");
+      if (id(a.studentId) && c && id(a.examId)) existing.add(key(a.studentId,c,a.examId));
     }
-
     const expected = new Set();
-
     for (const assignment of output.assignments) {
-      if (!assignment.classId || !assignment.examId) {
-        continue;
-      }
-
+      const c = id(assignment.classId), e = id(assignment.examId);
+      if (!c || !e) continue;
       for (const student of output.students) {
-        if (
-          str(student.classId) !==
-          str(assignment.classId)
-        ) {
-          continue;
-        }
-
-        if (!student.id) continue;
-
-        const k = key(
-          student.id,
-          assignment.classId,
-          assignment.examId
-        );
-
+        if (!id(student.id) || studentClass(student) !== c) continue;
+        const k = key(student.id,c,e);
         if (expected.has(k)) continue;
-
         expected.add(k);
-
-        if (!existing.has(k)) {
-          output.attempts.push({
-            id: "pending-" + k,
-            studentId: str(student.id),
-            classId: str(assignment.classId),
-            examId: str(assignment.examId),
-            status: "pending",
-            score: null,
-            answers: [],
-            errors: [],
-            _assignmentExpected: true
-          });
-        }
+        if (!existing.has(k)) output.attempts.push({
+          id: "pending-"+k, studentId: id(student.id),classId:c,examId:e,
+          status:"pending",score:null,answers:[],errors:[],_assignmentExpected:true
+        });
       }
     }
-
     for (const a of output.attempts) {
-      const k = key(
-        a.studentId,
-        a.classId,
-        a.examId
-      );
-
-      if (expected.has(k)) {
-        a._assignmentExpected = true;
-      }
+      const student = output.students.find(s=>id(s.id)===id(a.studentId));
+      const c = id(a.classId) || (student ? studentClass(student) : "");
+      if (expected.has(key(a.studentId,c,a.examId))) a._assignmentExpected = true;
     }
-
     return output;
   }
 
@@ -1857,12 +1802,14 @@ if (window.QurioLayout?.mountTeacher) {
 
     // Các trường có thể chứa họ và tên
     const fullNameFields = [
+      student?.studentFullName,
       student?.HoTen,
       student?.hoTen,
       student?.fullName,
       student?.studentFullName,
       student?.displayName,
 
+      a.studentFullName,
       a.HoTen,
       a.hoTen,
       a.fullName,
@@ -1923,6 +1870,7 @@ if (window.QurioLayout?.mountTeacher) {
   }
 
   function score(a) {
+    if (str(a.status).toLowerCase() === "pending" && !a.submitted && !a.submittedAt) return null;
     if (
       a.score === undefined ||
       a.score === null ||
@@ -2037,9 +1985,17 @@ if (window.QurioLayout?.mountTeacher) {
 
       const text = [
         studentName(a),
+        student?.username,
+        student?.TenDangNhap,
+        a.studentName,
+        a.username,
         examName(a),
         className(a)
-      ].join(" ").toLowerCase();
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
 
       return matchClass &&
         matchExam &&
@@ -2067,7 +2023,7 @@ if (window.QurioLayout?.mountTeacher) {
 
     const students = new Set(
       list.map(a =>
-        str(a.studentId || studentName(a))
+        str(a.studentId || a.id || studentName(a))
       )
     );
 
@@ -2104,8 +2060,8 @@ if (window.QurioLayout?.mountTeacher) {
           ).length
         : "—";
 
-    $("resultCount").textContent =
-      list.length + " lượt làm bài";
+    $("resultCount").textContent = loaded
+      ? list.length + " lượt làm bài" : "Chưa tải dữ liệu";
 
     // Tỷ lệ hoàn thành dựa trên
     // bài giao cho học sinh có thật.
@@ -2401,11 +2357,12 @@ if (window.QurioLayout?.mountTeacher) {
                 )}
               </b>
 
-              <p>${esc(
-                answer.answer ??
-                answer.response ??
-                "Chưa trả lời"
+              <p><strong>Học sinh trả lời:</strong> ${esc(
+                answer.answer ?? answer.studentAnswer ?? answer.response ?? "Chưa trả lời"
               )}</p>
+              ${answer.correctAnswer != null || answer.expectedAnswer != null
+                 ? `<p><strong>Đáp án:</strong> ${esc(answer.correctAnswer ?? answer.expectedAnswer)}</p>` : ""}
+              ${answer.topic ? `<p><strong>Chủ đề:</strong> ${esc(answer.topic)}</p>` : ""}
 
               ${
                 answer.isCorrect === true
@@ -2590,10 +2547,8 @@ if (window.QurioLayout?.mountTeacher) {
         );
       }
 
-      const data =
-        result.data ||
-        result.summary ||
-        result;
+      const payload = result.data || result.summary || result;
+      const data = payload.data || payload.summary || payload;
 
       db = norm(data);
       loaded = true;
@@ -2632,6 +2587,13 @@ if (window.QurioLayout?.mountTeacher) {
       );
     }
   }
+
+  $("refreshResults")?.addEventListener("click", async () => {
+    const button = $("refreshResults");
+    button.disabled = true;
+    try { await loadStudentResults(); }
+    finally { button.disabled = false; }
+  });
 
   // ===========================
   // KHỞI ĐỘNG
