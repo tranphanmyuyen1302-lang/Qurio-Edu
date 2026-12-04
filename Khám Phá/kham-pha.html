@@ -441,6 +441,16 @@
   .ex-search { max-width: 100%; width: 100%; }
   .qurio-camera-panel { width: 150px; right: 8px; bottom: 8px; }
 }
+/* Bố cục 4 môn học cân đối */
+.ex-subjects {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 580px) {
+  .ex-subjects {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 <link rel="stylesheet" href="../../Chung/qurio-global.css">
 <script defer src="../../Chung/qurio-global.js"></script>
@@ -590,19 +600,6 @@
             <div><h3>Sinh học</h3><p>Khám phá sự sống</p></div>
           </a>
 
-          <a class="ex-subject"
-             href="../Gia Sư AI/gia-su.html"
-             style="--subject-bg:#ffedf6">
-            <span class="ex-subject-icon">🇬🇧</span>
-            <div><h3>Tiếng Anh</h3><p>Luyện tập cùng AI</p></div>
-          </a>
-
-          <a class="ex-subject"
-             href="../Phòng Lab/phong-lab.html"
-             style="--subject-bg:#e6f4fa">
-            <span class="ex-subject-icon">💻</span>
-            <div><h3>Tin học</h3><p>Khám phá công cụ thực hành</p></div>
-          </a>
         </div>
       </section>
     </main>
@@ -667,7 +664,108 @@
     stoppingCamera: false,
     monitorGuard: {}
   };
+  // =====================================
+// QURIO - EXPLORE FAST CACHE
+// =====================================
 
+const EXPLORE_CACHE_PREFIX = "qurio_explore_v1_";
+const EXPLORE_CACHE_TTL = 5 * 60 * 1000;
+
+// Lấy phiên đăng nhập hiện tại
+function getExploreSession() {
+  const sessions = [];
+
+  for (const storage of [sessionStorage, localStorage]) {
+    try {
+      const raw = storage.getItem("qurio_session");
+
+      if (!raw) continue;
+
+      const session = JSON.parse(raw);
+
+      if (
+        typeof session?.token === "string" &&
+        Number(session.expiresAt) > Date.now()
+      ) {
+        sessions.push(session);
+      }
+    } catch (_) {}
+  }
+
+  sessions.sort(
+    (a, b) => Number(b.expiresAt) - Number(a.expiresAt)
+  );
+
+  return sessions[0] || null;
+}
+
+// Đọc dữ liệu đã lưu
+function readExploreCache(name) {
+  const session = getExploreSession();
+
+  if (!session) return null;
+
+  try {
+    const raw = sessionStorage.getItem(
+      EXPLORE_CACHE_PREFIX + name
+    );
+
+    if (!raw) return null;
+
+    const cached = JSON.parse(raw);
+
+    if (
+      cached.token !== session.token ||
+      Date.now() - cached.savedAt > EXPLORE_CACHE_TTL ||
+      !Array.isArray(cached.data)
+    ) {
+      return null;
+    }
+
+    return cached.data;
+
+  } catch (_) {
+    return null;
+  }
+}
+
+// Lưu dữ liệu sau khi API trả về thành công
+function writeExploreCache(name, data, expectedToken) {
+  const session = getExploreSession();
+
+  if (
+    !session ||
+    session.token !== expectedToken ||
+    !Array.isArray(data)
+  ) {
+    return;
+  }
+
+  try {
+    sessionStorage.setItem(
+      EXPLORE_CACHE_PREFIX + name,
+
+      JSON.stringify({
+        token: session.token,
+        savedAt: Date.now(),
+        data: data
+      })
+    );
+  } catch (_) {}
+}
+
+// Xóa dữ liệu cache của trang
+function clearExploreCache() {
+  try {
+    sessionStorage.removeItem(
+      EXPLORE_CACHE_PREFIX + "classes"
+    );
+
+    sessionStorage.removeItem(
+      EXPLORE_CACHE_PREFIX + "assignments"
+    );
+  } catch (_) {}
+}
   function escapeHTML(value) {
     return String(value ?? "").replace(
       /[&<>"']/g,
@@ -935,46 +1033,122 @@ async function verifyStudent() {
   // LỚP HỌC
   // =====================================
 
-  async function loadClasses() {
-    try {
-      await verifyStudent();
+  // =====================================
+// QURIO - FAST CLASS LOADING
+// =====================================
 
-      const result = await api("classMyClasses");
+function renderClasses(classes) {
+  state.classes = classes;
 
-      if (!Array.isArray(result.classes)) {
-        throw new Error("Danh sách lớp không hợp lệ.");
-      }
+  $("myClasses").innerHTML = classes.length
+    ? classes.map(cls => {
+        const approved = cls.status === "approved";
 
-      state.classes = result.classes;
+        return `
+          <article class="ex-class">
+            <h3>${escapeHTML(cls.name)}</h3>
 
-      $("myClasses").innerHTML = result.classes.length
-        ? result.classes.map(cls => {
-            const approved = cls.status === "approved";
-            return `
-              <article class="ex-class">
-                <h3>${escapeHTML(cls.name)}</h3>
-                <p>${escapeHTML(cls.subject || "Môn học")}</p>
-                <span class="ex-tag ${approved ? "done" : ""}">
-                  ${approved
-                    ? "✓ Đã tham gia"
-                    : "⏳ Chờ giáo viên duyệt"}
-                </span>
-              </article>
-            `;
-          }).join("")
-        : `<div class="ex-empty">
-             Bạn chưa tham gia lớp học nào.
-           </div>`;
+            <p>
+              ${escapeHTML(cls.subject || "Môn học")}
+            </p>
 
-      hideNotice("classMessage");
-    } catch (error) {
-      notice(
-        "classMessage",
-        "Không tải được lớp: " + error.message,
-        "error"
-      );
+            <span class="ex-tag ${approved ? "done" : ""}">
+              ${
+                approved
+                  ? "✓ Đã tham gia"
+                  : "⏳ Chờ giáo viên duyệt"
+              }
+            </span>
+          </article>
+        `;
+      }).join("")
+    : `
+      <div class="ex-empty">
+        Bạn chưa tham gia lớp học nào.
+      </div>
+    `;
+}
+
+let classesLoading = false;
+
+async function loadClasses() {
+  if (classesLoading) return;
+
+  classesLoading = true;
+
+  const session = getExploreSession();
+  const expectedToken = session?.token;
+
+  try {
+    if (!session) {
+      throw new Error("Bạn chưa đăng nhập.");
     }
+
+    // Hiển thị ngay dữ liệu đã lưu
+    const cached = readExploreCache("classes");
+
+    if (cached !== null) {
+      renderClasses(cached);
+      hideNotice("classMessage");
+    } else {
+      $("myClasses").innerHTML = `
+        <div class="ex-empty">
+          Đang tải danh sách lớp...
+        </div>
+      `;
+    }
+
+    // Xác thực tài khoản trên máy chủ
+    await verifyStudent();
+
+    if (getExploreSession()?.token !== expectedToken) {
+      throw new Error("Phiên đăng nhập đã thay đổi.");
+    }
+
+    // Lấy dữ liệu mới nhất
+    const result = await api("classMyClasses");
+
+    if (getExploreSession()?.token !== expectedToken) {
+      throw new Error("Phiên đăng nhập đã thay đổi.");
+    }
+
+    if (!Array.isArray(result.classes)) {
+      throw new Error("Danh sách lớp không hợp lệ.");
+    }
+
+    // Lưu lại dữ liệu mới
+    writeExploreCache(
+      "classes",
+      result.classes,
+      expectedToken
+    );
+
+    // Cập nhật giao diện
+    renderClasses(result.classes);
+
+    hideNotice("classMessage");
+
+  } catch (error) {
+    clearExploreCache();
+
+    state.classes = [];
+
+    $("myClasses").innerHTML = `
+      <div class="ex-empty">
+        Chưa tải được danh sách lớp.
+      </div>
+    `;
+
+    notice(
+      "classMessage",
+      "Không tải được lớp: " + error.message,
+      "error"
+    );
+
+  } finally {
+    classesLoading = false;
   }
+}
 
   $("joinClassForm").addEventListener(
     "submit",
@@ -1138,43 +1312,128 @@ async function verifyStudent() {
          </div>`;
   }
 
-  async function loadAssignments() {
-    if (state.busy) return;
+  // =====================================
+// QURIO - FAST ASSIGNMENT LOADING
+// =====================================
 
-    $("refreshAssignments").disabled = true;
+let assignmentsLoading = false;
+
+async function loadAssignments() {
+  if (state.busy || assignmentsLoading) return;
+
+  assignmentsLoading = true;
+
+  const session = getExploreSession();
+  const expectedToken = session?.token;
+
+  $("refreshAssignments").disabled = true;
+
+  try {
+    if (!session) {
+      throw new Error("Bạn chưa đăng nhập.");
+    }
+
+    // Hiển thị ngay dữ liệu Cache
+    const cached = readExploreCache("assignments");
+
+    if (cached !== null) {
+      state.assignments = cached;
+
+      $("assignmentWorkspace").hidden = false;
+
+      hideNotice("assignmentMessage");
+
+      renderAssignments();
+
+      // Chờ xác thực lại trước khi cho phép mở bài
+      $("assignmentList")
+        .querySelectorAll("[data-assignment]")
+        .forEach(button => {
+          button.disabled = true;
+        });
+
+    } else {
+      notice(
+        "assignmentMessage",
+        "Đang tải danh sách bài được giao…"
+      );
+    }
+
+    // Xác thực tài khoản
+    await verifyStudent();
+
+    if (getExploreSession()?.token !== expectedToken) {
+      throw new Error("Phiên đăng nhập đã thay đổi.");
+    }
+
+    // Tải dữ liệu mới nhất
+    const result = await api(
+      "studentAssignmentList"
+    );
+
+    if (getExploreSession()?.token !== expectedToken) {
+      throw new Error("Phiên đăng nhập đã thay đổi.");
+    }
+
+    if (!Array.isArray(result.assignments)) {
+      throw new Error(
+        "Danh sách bài tập không hợp lệ."
+      );
+    }
+
+    state.assignments = result.assignments;
+
+    // Chỉ lưu thông tin cần thiết để hiển thị danh sách
+    const cacheData = result.assignments.map(a => ({
+      id: a.id,
+      title: a.title,
+      subject: a.subject,
+      className: a.className,
+      minutes: a.minutes,
+      questionCount: a.questionCount,
+      instructions: a.instructions,
+      dueAt: a.dueAt,
+      submittedAt: a.submittedAt,
+      attemptExpired: a.attemptExpired,
+      submission: a.submission ? true : null
+    }));
+
+    writeExploreCache(
+      "assignments",
+      cacheData,
+      expectedToken
+    );
+
+    // Không mở lại danh sách khi đang làm bài
+    if (!state.busy && !state.exam &&
+        $("examWorkspace").hidden) {
+
+      $("assignmentWorkspace").hidden = false;
+
+      hideNotice("assignmentMessage");
+
+      renderAssignments();
+    }
+
+  } catch (error) {
+    clearExploreCache();
+
+    state.assignments = [];
+
+    $("assignmentWorkspace").hidden = true;
 
     notice(
       "assignmentMessage",
-      "Đang tải danh sách bài được giao…"
+      "Chưa tải được bài tập: " + error.message,
+      "error"
     );
 
-    try {
-      await verifyStudent();
+  } finally {
+    assignmentsLoading = false;
 
-      const result = await api(
-        "studentAssignmentList"
-      );
-
-      if (!Array.isArray(result.assignments)) {
-        throw new Error("Danh sách bài tập không hợp lệ.");
-      }
-
-      state.assignments = result.assignments;
-
-      $("assignmentWorkspace").hidden = false;
-      hideNotice("assignmentMessage");
-      renderAssignments();
-    } catch (error) {
-      notice(
-        "assignmentMessage",
-        "Chưa tải được bài tập: " + error.message,
-        "error"
-      );
-    } finally {
-      $("refreshAssignments").disabled = false;
-    }
+    $("refreshAssignments").disabled = false;
   }
-
+}
   $("refreshAssignments").addEventListener(
     "click",loadAssignments
   );
@@ -1349,7 +1608,7 @@ async function verifyStudent() {
   // =====================================
 
   async function openAssignment(id) {
-    if (state.busy) return;
+  if (state.busy || assignmentsLoading) return;
 
     const assignment = state.assignments.find(
       a => String(a.id) === String(id)

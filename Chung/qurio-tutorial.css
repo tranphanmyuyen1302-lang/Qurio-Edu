@@ -1,0 +1,498 @@
+
+/* =========================================
+   QURIO - VIDEO HƯỚNG DẪN SỬ DỤNG
+========================================= */
+
+#qurioTutorial,
+#qurioTutorial * {
+    box-sizing: border-box;
+}
+
+#qurioTutorial {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 20px;
+    border: none;
+    background: transparent;
+    color: #172033;
+    font-family: inherit;
+}
+
+#qurioTutorial[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#qurioTutorial::backdrop {
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(5px);
+}
+
+.qt-modal {
+    width: 900px;
+    max-width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 22px;
+    box-shadow: 0 25px 80px rgba(15, 23, 42, 0.25);
+    animation: qtAppear 0.3s ease;
+}
+
+@keyframes qtAppear {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* PHẦN TIÊU ĐỀ */
+
+.qt-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 22px 26px;
+    border-bottom: 1px solid #e9edf5;
+}
+
+.qt-logo {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: white;
+    font-size: 22px;
+    background: linear-gradient(135deg, #3674dc, #6554a8);
+}
+
+.qt-heading {
+    flex: 1;
+}
+
+.qt-heading h2 {
+    margin: 0 0 5px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #172033;
+}
+
+.qt-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #778197;
+}
+
+.qt-close {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: #f1f4f9;
+    color: #64748b;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.qt-close:hover {
+    background: #e4e9f2;
+}
+
+/* THANH CHUYỂN VIDEO */
+
+.qt-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 20px 26px 0;
+}
+
+.qt-tab {
+    padding: 11px 18px;
+    border: 1px solid #e3e8f2;
+    border-radius: 10px;
+    background: #f7f9fc;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.qt-tab:hover {
+    background: #edf1ff;
+    color: #6253a5;
+}
+
+.qt-tab.active {
+    background: linear-gradient(135deg, #3974d9, #6655ad);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+/* NỘI DUNG VIDEO */
+
+.qt-content {
+    padding: 22px 26px;
+}
+
+.qt-content h3 {
+    margin: 0 0 7px;
+    font-size: 18px;
+    color: #172033;
+}
+
+.qt-content p {
+    margin: 0 0 16px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.qt-video {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    background: linear-gradient(135deg, #182b50, #30264d);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.qt-video iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    border: none;
+}
+
+.qt-preview {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.qt-preview strong {
+    font-size: 32px;
+    letter-spacing: 1px;
+}
+
+.qt-play {
+    display: grid;
+    place-items: center;
+    width: 70px;
+    height: 50px;
+    border-radius: 14px;
+    background: #ff0033;
+    color: white;
+    font-size: 24px;
+    transition: transform 0.2s;
+}
+
+.qt-preview:hover .qt-play {
+    transform: scale(1.1);
+}
+
+.qt-youtube {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #4568c5;
+    text-decoration: none;
+}
+
+.qt-youtube:hover {
+    text-decoration: underline;
+}
+
+/* CHÂN CỬA SỔ */
+
+.qt-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px 26px;
+    border-top: 1px solid #e9edf5;
+    background: #fafbfe;
+}
+
+.qt-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.qt-checkbox input {
+    width: 16px;
+    height: 16px;
+    accent-color: #6555ad;
+}
+
+.qt-done {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 22px;
+    background: linear-gradient(135deg, #3974d9, #6655ad);
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* GIAO DIỆN ĐIỆN THOẠI */
+
+@media (max-width: 600px) {
+    #qurioTutorial {
+        padding: 12px;
+    }
+
+    .qt-modal {
+        border-radius: 16px;
+    }
+
+    .qt-header,
+    .qt-content,
+    .qt-footer {
+        padding: 16px;
+    }
+
+    .qt-tabs {
+        padding: 16px 16px 0;
+        gap: 8px;
+    }
+
+    .qt-tab {
+        flex: 1;
+        font-size: 12px;
+        padding: 10px;
+    }
+
+    .qt-heading h2 {
+        font-size: 16px;
+    }
+
+    .qt-heading p {
+        font-size: 11px;
+    }
+
+    .qt-logo {
+        width: 38px;
+        height: 38px;
+    }
+
+    .qt-content h3 {
+        font-size: 16px;
+    }
+
+    .qt-done {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   QURIO TUTORIAL - TỐI ƯU KÍCH THƯỚC
+========================================= */
+
+#qurioTutorial {
+    padding: 16px;
+    overflow: hidden;
+}
+
+#qurioTutorial::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(3px);
+}
+
+/* Bo tròn đều cả 4 góc */
+
+.qt-modal {
+    width: 1080px;
+    max-width: 96vw;
+    max-height: calc(100dvh - 32px);
+    border-radius: 24px;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #ffffff;
+    box-shadow: 0 24px 80px rgba(15, 23, 42, 0.22);
+}
+
+/* Thu gọn phần tiêu đề */
+
+.qt-header {
+    padding: 15px 24px;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.qt-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+}
+
+.qt-heading h2 {
+    font-size: 20px;
+    margin-bottom: 3px;
+}
+
+.qt-heading p {
+    font-size: 12px;
+}
+
+/* Thanh lựa chọn video */
+
+.qt-tabs {
+    padding: 12px 24px 0;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.qt-tab {
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+/* Nội dung tự điều chỉnh theo màn hình */
+
+.qt-content {
+    padding: 12px 24px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.qt-content h3 {
+    font-size: 17px;
+    margin: 0 0 4px;
+}
+
+.qt-content p {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 10px;
+}
+
+/* Hiển thị đầy đủ khung video */
+
+.qt-video {
+    width: min(100%, calc((100dvh - 300px) * 1.77778));
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.qt-video iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.qt-preview {
+    gap: 12px;
+}
+
+.qt-preview strong {
+    font-size: 30px;
+}
+
+.qt-youtube {
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+/* Luôn hiển thị phần chân cửa sổ */
+
+.qt-footer {
+    padding: 12px 24px;
+    flex-shrink: 0;
+    background: #fafbfe;
+    border-radius: 0 0 24px 24px;
+}
+
+.qt-done {
+    padding: 10px 20px;
+    border-radius: 10px;
+}
+
+/* Tương thích điện thoại */
+
+@media (max-width: 600px) {
+
+    #qurioTutorial {
+        padding: 10px;
+    }
+
+    .qt-modal {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        border-radius: 18px;
+    }
+
+    .qt-header,
+    .qt-content,
+    .qt-footer {
+        padding: 12px 15px;
+    }
+
+    .qt-tabs {
+        padding: 12px 15px 0;
+    }
+
+    .qt-heading h2 {
+        font-size: 16px;
+    }
+
+    .qt-video {
+        width: 100%;
+        border-radius: 10px;
+    }
+
+    .qt-footer {
+        border-radius: 0 0 18px 18px;
+    }
+
+    .qt-preview strong {
+        font-size: 24px;
+    }
+
+}

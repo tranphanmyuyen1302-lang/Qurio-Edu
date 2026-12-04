@@ -273,9 +273,18 @@ async function submit(form, label, task) {
   }
 
   function clearSession() {
-    sessionStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(STORAGE_KEY);
-  }
+  sessionStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_KEY);
+
+  // Xóa Cache khi đăng xuất hoặc đổi tài khoản
+  sessionStorage.removeItem(
+    "qurio_explore_v1_classes"
+  );
+
+  sessionStorage.removeItem(
+    "qurio_explore_v1_assignments"
+  );
+}
   let qurioMePending_ = null;
 let qurioMeToken_ = null;
   window.QurioAuth = {
@@ -771,3 +780,165 @@ JSON.stringify({
     });
   });
 })();
+// ========================================
+// QURIO - EXPLORE DATA PREFETCH
+// ========================================
+
+let qurioExplorePrefetchPending = null;
+
+async function qurioPrefetchExplore() {
+  if (qurioExplorePrefetchPending) {
+    return qurioExplorePrefetchPending;
+  }
+
+  const session = loadSession();
+
+  if (!session) return;
+
+  // Chỉ tải trước dữ liệu cho học sinh
+  const role = String(
+    session.displayUser?.role || ""
+  ).trim().toLowerCase();
+
+  if (role !== "student") return;
+
+  const expectedToken = session.token;
+
+  const prefix = "qurio_explore_v1_";
+  const ttl = 5 * 60 * 1000;
+
+  function cacheIsFresh(name) {
+    try {
+      const cached = JSON.parse(
+        sessionStorage.getItem(prefix + name) || "null"
+      );
+
+      return (
+        cached &&
+        cached.token === expectedToken &&
+        Array.isArray(cached.data) &&
+        Date.now() - cached.savedAt < ttl
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveCache(name, data) {
+    const current = loadSession();
+
+    if (
+      !current ||
+      current.token !== expectedToken ||
+      !Array.isArray(data)
+    ) {
+      return;
+    }
+
+    try {
+      sessionStorage.setItem(
+        prefix + name,
+        JSON.stringify({
+          token: expectedToken,
+          savedAt: Date.now(),
+          data
+        })
+      );
+    } catch (_) {}
+  }
+
+  qurioExplorePrefetchPending = (async () => {
+    try {
+      const tasks = [];
+
+      // Tải trước danh sách lớp
+      if (!cacheIsFresh("classes")) {
+        tasks.push(
+          window.QurioAuth.request(
+            "classMyClasses"
+          ).then(result => {
+            if (result.ok !== false) {
+              saveCache("classes", result.classes);
+            }
+          })
+        );
+      }
+
+      // Tải trước bài tập được giao
+      if (!cacheIsFresh("assignments")) {
+        tasks.push(
+          window.QurioAuth.request(
+            "studentAssignmentList"
+          ).then(result => {
+            if (!Array.isArray(result.assignments)) {
+              return;
+            }
+
+            const data = result.assignments.map(a => ({
+              id: a.id,
+              title: a.title,
+              subject: a.subject,
+              className: a.className,
+              minutes: a.minutes,
+              questionCount: a.questionCount,
+              instructions: a.instructions,
+              dueAt: a.dueAt,
+              submittedAt: a.submittedAt,
+              attemptExpired: a.attemptExpired,
+              submission: a.submission ? true : null
+            }));
+
+            saveCache("assignments", data);
+          })
+        );
+      }
+
+      await Promise.allSettled(tasks);
+
+    } catch (error) {
+      console.warn("Qurio Prefetch:", error);
+    }
+  })();
+
+  try {
+    await qurioExplorePrefetchPending;
+  } finally {
+    qurioExplorePrefetchPending = null;
+  }
+}
+
+// Chỉ tải trước khi đang ở Trang chủ
+function startQurioExplorePrefetch() {
+  const path = decodeURIComponent(
+    window.location.pathname
+  ).toLowerCase();
+
+  const isHome =
+    path.endsWith("/trang-chu.html") ||
+    path === "/" ||
+    path.endsWith("/index.html");
+
+  if (!isHome) return;
+
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(
+      () => qurioPrefetchExplore(),
+      { timeout: 2500 }
+    );
+  } else {
+    setTimeout(
+      () => qurioPrefetchExplore(),
+      1500
+    );
+  }
+}
+
+if (document.readyState === "complete") {
+  startQurioExplorePrefetch();
+} else {
+  window.addEventListener(
+    "load",
+    startQurioExplorePrefetch,
+    { once: true }
+  );
+}
