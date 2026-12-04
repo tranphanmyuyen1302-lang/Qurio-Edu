@@ -1,235 +1,1656 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lộ trình học tập | Qurio</title><link rel="icon" href="../../img/Qurio-transparent.png"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../../Trang Chủ/trang-chu.css"><link rel="stylesheet" href="../../Chung/qurio-layout.css"><link rel="stylesheet" href="lo-trinh-hoc-tap.css"><script defer src="../../Chung/site-config.js"></script><script defer src="../../Chung/qurio-layout.js"></script><script defer src="lo-trinh-hoc-tap.js"></script><script defer src="qurio-chan-doan-luong-giac.js"></script><link rel="stylesheet" href="../../Chung/qurio-accent.css"><link rel="stylesheet" href="../../Chung/qurio-global.css">
-<script defer src="../../Chung/qurio-global.js"></script>
-</head><body><svg aria-hidden="true" class="svg-defs" xmlns="http://www.w3.org/2000/svg">
-<symbol id="i-home" viewbox="0 0 24 24">
-<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"></path>
-</symbol>
-<symbol id="i-book" viewbox="0 0 24 24">
-<path d="M12 5v16M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2Z"></path>
-</symbol>
-<symbol id="i-route" viewbox="0 0 24 24">
-<circle cx="6" cy="5" r="2"></circle>
-<circle cx="18" cy="19" r="2"></circle>
-<path d="M8 5h7a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h7"></path>
-</symbol>
-<symbol id="i-chart" viewbox="0 0 24 24">
-<path d="M4 3v17h17M9 16v-5m5 5V6m5 10V9"></path>
-</symbol>
-<symbol id="i-teacher" viewbox="0 0 24 24">
-<rect height="12" rx="2" width="14" x="7" y="3"></rect>
-<path d="M12 21h7m-3-6v6M3 20v-5a3 3 0 0 1 3-3h3"></path>
-<circle cx="4.5" cy="7" r="2.5"></circle>
-</symbol>
-<symbol id="i-chat" viewbox="0 0 24 24">
-<path d="M21 11a8 8 0 0 1-8 8H8l-5 3V6a3 3 0 0 1 3-3h7a8 8 0 0 1 8 8Z"></path>
-<path d="M7 8h9M7 12h6"></path>
-</symbol>
-<symbol id="i-spark" viewbox="0 0 24 24">
-<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"></path>
-</symbol>
-<symbol id="i-calendar" viewbox="0 0 24 24">
-<rect height="16" rx="3" width="18" x="3" y="5"></rect>
-<path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h2m-8 3h2"></path>
-</symbol>
-<symbol id="i-trophy" viewbox="0 0 24 24">
-<path d="M8 3h8v7a4 4 0 0 1-8 0Zm8 2h4v3a4 4 0 0 1-4 4M8 5H4v3a4 4 0 0 0 4 4m4 2v6m-5 1h10"></path>
-</symbol>
-<symbol id="i-lab" viewbox="0 0 24 24">
-<path d="M9 3h6m-5 0v6L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"></path>
-</symbol>
-<symbol id="i-exit" viewbox="0 0 24 24">
-<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5M8 12h12"></path>
-</symbol>
-<symbol id="i-search" viewbox="0 0 24 24">
-<circle cx="10.5" cy="10.5" r="6.5"></circle>
-<path d="m16 16 5 5"></path>
-</symbol>
-<symbol id="i-bell" viewbox="0 0 24 24">
-<path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10m-11 14h4"></path>
-</symbol>
-<symbol id="i-chevron" viewbox="0 0 24 24">
-<path d="m8 10 4 4 4-4"></path>
-</symbol>
-<symbol id="i-arrow" viewbox="0 0 24 24">
-<path d="M4 12h15m-6-6 6 6-6 6"></path>
-</symbol>
-<symbol id="i-menu" viewbox="0 0 24 24">
-<path d="M4 6h16M4 12h16M4 18h16"></path>
-</symbol>
-<symbol id="i-check" viewbox="0 0 24 24">
-<path d="m5 12 4 4L19 6"></path>
-</symbol>
-<symbol id="i-target" viewbox="0 0 24 24">
-<circle cx="12" cy="12" r="9"></circle>
-<circle cx="12" cy="12" r="5"></circle>
-<circle cx="12" cy="12" r="1"></circle>
-</symbol>
-<symbol id="i-clock" viewbox="0 0 24 24">
-<circle cx="12" cy="12" r="9"></circle>
-<path d="M12 7v5l3 2"></path>
-</symbol>
-<symbol id="i-plus" viewbox="0 0 24 24">
-<path d="M12 4v16M4 12h16"></path>
-</symbol>
-<symbol id="i-math" viewbox="0 0 24 24">
-<path d="M4 7h7M7.5 3.5v7M15 5l5 5m0-5-5 5M4 16h7m4-2h6m-6 4h6"></path>
-</symbol>
-<symbol id="i-history" viewbox="0 0 24 24">
-<path d="m3 8 9-5 9 5M4 9h16M5 20h14M4 22h16M6 10v8m6-8v8m6-8v8"></path>
-</symbol>
-<symbol id="i-globe" viewbox="0 0 24 24">
-<circle cx="12" cy="12" r="9"></circle>
-<path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"></path>
-</symbol>
-<symbol id="i-code" viewbox="0 0 24 24">
-<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"></path>
-</symbol>
-<symbol id="i-close" viewbox="0 0 24 24">
-<path d="m6 6 12 12M6 18 18 6"></path>
-</symbol>
-</svg><div class="app roadmap-shell"><div id="qurio-sidebar-mount"></div><div class="main lab-main"><div id="qurio-header-mount"></div><main class="roadmap-content" id="mainContent"><div class="roadmap-app"><section class="road-hero"><div><span class="eyebrow">✦ QURIO ADAPTIVE LEARNING</span><h1>Lộ trình học tập của riêng bạn</h1><p>Mỗi học sinh, một hành trình khác biệt. Khám phá điểm mạnh, nhận diện kiến thức cần củng cố và tiến bộ theo nhịp độ của bạn.</p><div class="hero-actions"><button class="primary" id="startTest">✦ Đánh giá năng lực ngay</button><span>Đánh giá → Cá nhân hóa → Tiến bộ</span></div></div><div class="hero-art" aria-hidden="true"><div class="orbit">✦<span>🎯</span><span>📚</span><span>✨</span></div><strong>Q</strong></div></section><section class="multi-dashboard panel" id="multiDashboard"><div class="panel-head"><div><span class="section-tag">HỒ SƠ NĂNG LỰC ĐA MÔN</span><h2>🌐 Bức tranh học tập tổng thể</h2><p>Tổng hợp kết quả Toán, Vật lý và Tin học trên cùng một hồ sơ. Nhấn vào từng môn để xem phân tích chi tiết.</p></div><span class="multi-demo">Khối 11</span></div><div class="multi-stats"><article><small>Năng lực đa môn ước lượng</small><strong id="multiAverage">—</strong></article><article><small>Môn đã đánh giá</small><strong id="multiAssessed">0/3</strong></article><article><small>Chủ đề cần ưu tiên</small><strong id="multiWeak">—</strong></article></div><div id="multiSubjects" class="multi-subjects"></div><div class="multi-columns"><div><h3>🧭 Bản đồ năng lực liên môn</h3><div id="multiMapEmpty" class="assessment-empty small"><span class="empty-symbol">🌐</span><p>Hãy đánh giá ít nhất một môn để tạo bản đồ năng lực đa môn.</p></div><div class="multi-map" id="multiMap" hidden></div></div><div><h3>✨ Lộ trình ưu tiên đa môn</h3><p class="multi-caption">Các nội dung cần ưu tiên theo kết quả học tập.</p><div id="multiJourney" class="multi-journey"></div></div></div><p class="multi-hint">Khám phá năng lực của bạn qua từng môn học.</p></section><section class="panel diag-panel" id="diagnosticPanel"><div class="panel-head"><div><span class="section-tag">PHÁT HIỆN LỖI SAI TỰ ĐỘNG</span><h2>🔎 Qurio theo dõi kiến thức cần củng cố</h2><p>Khi bạn luyện tập, hệ thống ghi nhận những câu sai theo chủ đề và đề xuất bài đánh giá chuyên sâu nếu có đủ dấu hiệu.</p></div><span class="diag-pill" id="diagStatus">Đang theo dõi</span></div><div class="diag-layout"><div class="diag-alert" id="diagAlert" aria-live="polite"><strong>Khám phá kiến thức cần củng cố</strong><p>Hãy làm bài luyện tập Toán 11. Bạn cũng có thể chủ động làm bài đánh giá chuyên sâu Công thức lượng giác.</p></div><div class="diag-side"><h3>📐 Công thức lượng giác</h3><p id="diagMetrics">Qurio sẽ phân tích các bài luyện tập của bạn.</p><button type="button" class="primary" id="diagStart">Làm bài đánh giá chuyên sâu →</button></div></div><div id="diagSkillMap" class="diag-skill-map" hidden></div></section><section class="panel control-panel"><div class="panel-head"><div><span class="section-tag">TRUNG TÂM HỌC TẬP</span><h2>🎯 Mục tiêu và lịch sử học tập</h2><p>Đặt mục tiêu, xem tiến bộ, luyện tập và sao lưu kết quả ngay trên thiết bị.</p></div></div><div class="control-grid"><label>Mục tiêu năng lực (%)<input type="number" id="goalScore" min="60" max="100" value="80"></label><label>Thời gian học mỗi ngày (phút)<input type="number" id="goalMinutes" min="10" max="240" value="30"></label><button class="primary" id="saveGoal">Lưu mục tiêu</button><button class="outline-action" id="exportData">Xuất dữ liệu JSON</button><label class="outline-action import-label">Nhập dữ liệu JSON<input type="file" id="importData" accept=".json,application/json" hidden></label></div><div id="goalNotice" class="goal-notice"></div><div class="history-head"><h3>📈 Lịch sử đánh giá</h3><button class="outline-action" id="resetSubject">Xóa dữ liệu môn đang chọn</button></div><div id="historyList" class="history-list"></div></section><div class="road-toolbar"><div><h2>Hành trình học tập</h2><p>Lựa chọn môn học để khám phá bản đồ năng lực của bạn.</p></div><div class="filters"><label>Khối <select id="grade"><option value="10">Khối 10</option><option value="11" selected>Khối 11</option><option value="12">Khối 12</option></select></label><label>Môn học 
-<select id="subject">
-  <option value="math">📐 Toán học</option>
-  <option value="physics">⚡ Vật lý</option>
-  <option value="informatics">💻 Tin học</option>
-  <option value="chemistry">🧪 Hóa học</option>
-  <option value="biology">🧬 Sinh học</option>
-  <option value="english">🇬🇧 Tiếng Anh</option>
-  <option value="history">📜 Lịch sử</option>
-  <option value="geography">🌍 Địa lí</option>
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#7047df">
+
+  <title>Lộ trình học tập | Qurio</title>
+
+  <link rel="icon"
+        href="../../img/Qurio-transparent.png">
+
+  <link rel="preconnect"
+        href="https://fonts.googleapis.com">
+
+  <link rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+  <!-- CSS hệ thống -->
+
+  <link rel="stylesheet"
+        href="../../Trang Chủ/trang-chu.css">
+
+  <link rel="stylesheet"
+        href="../../Chung/qurio-layout.css">
+
+  <link rel="stylesheet"
+        href="lo-trinh-hoc-tap.css?v=20261204-v4">
+
+  <link rel="stylesheet"
+        href="../../Chung/qurio-accent.css">
+
+  <link rel="stylesheet"
+        href="../../Chung/qurio-global.css">
+
+  <link rel="stylesheet"
+        href="../../Chung/qurio-tutorial.css">
+
+  <!-- CSS bổ sung -->
+
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+
+    .road-toolbar,
+    .map-panel,
+    #learningJourneySection {
+      scroll-margin-top: 110px;
+    }
+
+    .assessment-guide {
+      margin: 22px 0;
+      padding: 22px 25px;
+      background: #fff;
+      border: 1px solid #e9e2f7;
+      border-radius: 18px;
+    }
+
+    .assessment-guide h3 {
+      margin: 0 0 16px;
+      font-size: 15px;
+      color: #332653;
+    }
+
+    .assessment-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .assessment-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .assessment-step-number {
+      display: grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      border-radius: 10px;
+      background: #f0e8ff;
+      color: #7047df;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .assessment-step strong {
+      display: block;
+      color: #332653;
+      font-size: 12px;
+      margin: 3px 0 6px;
+    }
+
+    .assessment-step p {
+      margin: 0;
+      color: #8b819d;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .setup-field {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .setup-field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #49346d;
+    }
+
+    .setup-field select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 1px solid #ded4f0;
+      border-radius: 11px;
+      background: white;
+      color: #332653;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .setup-notice {
+      background: #f7f3ff;
+      color: #7356b6;
+      border: 1px solid #e8dfff;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .setup-dialog {
+      max-width: 550px;
+      width: calc(100% - 30px);
+      border: 1px solid #e8dfff;
+      border-radius: 22px;
+      padding: 25px;
+      color: #332653;
+    }
+
+    .setup-dialog::backdrop {
+      background: rgba(30, 21, 55, .55);
+    }
+
+    .setup-dialog .test-foot {
+      padding: 18px 0 0;
+    }
+
+    .setup-dialog .test-head {
+      padding: 0 0 20px;
+    }
+
+    @media (max-width: 900px) {
+      .assessment-steps {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .assessment-steps {
+        grid-template-columns: 1fr;
+      }
+
+      .assessment-guide {
+        padding: 18px;
+      }
+    }
+  </style>
+
+  <!-- JavaScript hệ thống -->
+
+  <script defer
+          src="../../Chung/site-config.js"></script>
+
+  <script defer
+          src="../../Chung/qurio-layout.js"></script>
+
+  <script defer src="qurio-question-bank.js?v=20261205-v9"></script>
+<script defer src="lo-trinh-hoc-tap.js?v=20261205-v9"></script>
+
+  <script defer
+          src="qurio-chan-doan-luong-giac.js"></script>
+
+  <script defer
+          src="../../Chung/qurio-global.js"></script>
+
+</head>
+
+<body>
+
+<!-- =====================================
+     HỆ THỐNG BIỂU TƯỢNG
+===================================== -->
+
+<svg class="svg-defs"
+     aria-hidden="true"
+     xmlns="http://www.w3.org/2000/svg">
+
+  <symbol id="i-home" viewBox="0 0 24 24">
+    <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>
+  </symbol>
+
+  <symbol id="i-book" viewBox="0 0 24 24">
+    <path d="M12 5v16M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2Z"/>
+  </symbol>
+
+  <symbol id="i-route" viewBox="0 0 24 24">
+    <circle cx="6" cy="5" r="2"/>
+    <circle cx="18" cy="19" r="2"/>
+    <path d="M8 5h7a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h7"/>
+  </symbol>
+
+  <symbol id="i-chart" viewBox="0 0 24 24">
+    <path d="M4 3v17h17M9 16v-5m5 5V6m5 10V9"/>
+  </symbol>
+
+  <symbol id="i-teacher" viewBox="0 0 24 24">
+    <rect height="12" rx="2" width="14" x="7" y="3"/>
+    <path d="M12 21h7m-3-6v6M3 20v-5a3 3 0 0 1 3-3h3"/>
+    <circle cx="4.5" cy="7" r="2.5"/>
+  </symbol>
+
+  <symbol id="i-chat" viewBox="0 0 24 24">
+    <path d="M21 11a8 8 0 0 1-8 8H8l-5 3V6a3 3 0 0 1 3-3h7a8 8 0 0 1 8 8Z"/>
+    <path d="M7 8h9M7 12h6"/>
+  </symbol>
+
+  <symbol id="i-spark" viewBox="0 0 24 24">
+    <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/>
+  </symbol>
+
+  <symbol id="i-calendar" viewBox="0 0 24 24">
+    <rect height="16" rx="3" width="18" x="3" y="5"/>
+    <path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h2m-4 4h2"/>
+  </symbol>
+
+  <symbol id="i-trophy" viewBox="0 0 24 24">
+    <path d="M8 3h8v7a4 4 0 0 1-8 0Zm8 2h4v3a4 4 0 0 1-4 4M8 5H4v3a4 4 0 0 0 4 4m4 2v6m-5 1h10"/>
+  </symbol>
+
+  <symbol id="i-lab" viewBox="0 0 24 24">
+    <path d="M9 3h6m-5 0v6L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"/>
+  </symbol>
+
+  <symbol id="i-exit" viewBox="0 0 24 24">
+    <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5M8 12h12"/>
+  </symbol>
+
+  <symbol id="i-search" viewBox="0 0 24 24">
+    <circle cx="10.5" cy="10.5" r="6.5"/>
+    <path d="m16 16 5 5"/>
+  </symbol>
+
+  <symbol id="i-bell" viewBox="0 0 24 24">
+    <path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10m-11 14h4"/>
+  </symbol>
+
+  <symbol id="i-chevron" viewBox="0 0 24 24">
+    <path d="m8 10 4 4 4-4"/>
+  </symbol>
+
+  <symbol id="i-arrow" viewBox="0 0 24 24">
+    <path d="M4 12h15m-6-6 6 6-6 6"/>
+  </symbol>
+
+  <symbol id="i-menu" viewBox="0 0 24 24">
+    <path d="M4 6h16M4 12h16M4 18h16"/>
+  </symbol>
+
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m5 12 4 4L19 6"/>
+  </symbol>
+
+  <symbol id="i-target" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <circle cx="12" cy="12" r="5"/>
+    <circle cx="12" cy="12" r="1"/>
+  </symbol>
+
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 7v5l3 2"/>
+  </symbol>
+
+  <symbol id="i-plus" viewBox="0 0 24 24">
+    <path d="M12 4v16M4 12h16"/>
+  </symbol>
+
+  <symbol id="i-math" viewBox="0 0 24 24">
+    <path d="M4 7h7M7.5 3.5v7M15 5l5 5m0-5-5 5M4 16h7m4-2h6m-6 4h6"/>
+  </symbol>
+
+  <symbol id="i-history" viewBox="0 0 24 24">
+    <path d="m3 8 9-5 9 5M4 9h16M5 20h14M4 22h16M6 10v8m6-8v8m6-8v8"/>
+  </symbol>
+
+  <symbol id="i-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/>
+  </symbol>
+
+  <symbol id="i-code" viewBox="0 0 24 24">
+    <path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"/>
+  </symbol>
+
+  <symbol id="i-close" viewBox="0 0 24 24">
+    <path d="m6 6 12 12M6 18 18 6"/>
+  </symbol>
+
+</svg>
+
+<!-- =====================================
+     GIAO DIỆN CHÍNH
+===================================== -->
+
+<div class="app roadmap-shell">
+
+  <div id="qurio-sidebar-mount"></div>
+
+  <div class="main lab-main">
+
+    <div id="qurio-header-mount"></div>
+
+    <main class="roadmap-content"
+          id="mainContent">
+
+      <div class="roadmap-app">
+
+        <!-- BANNER -->
+
+        <section class="road-hero">
+
+          <div>
+
+            <span class="eyebrow">
+              ✦ QURIO ADAPTIVE LEARNING
+            </span>
+
+            <h1>
+              Lộ trình học tập của riêng bạn
+            </h1>
+
+            <p>
+              Mỗi học sinh, một hành trình khác biệt.
+              Khám phá điểm mạnh, nhận diện kiến thức
+              cần củng cố và tiến bộ theo nhịp độ của bạn.
+            </p>
+
+            <div class="hero-actions">
+
+              <button class="primary"
+                      type="button"
+                      id="startTest">
+
+                ✦ Đánh giá năng lực ngay
+
+              </button>
+
+              <span>
+                Đánh giá → Cá nhân hóa → Tiến bộ
+              </span>
+
+            </div>
+
+          </div>
+
+          <div class="hero-art"
+               aria-hidden="true">
+
+            <div class="orbit">
+
+              ✦
+              <span>🎯</span>
+              <span>📚</span>
+              <span>✨</span>
+
+            </div>
+
+            <strong>Q</strong>
+
+          </div>
+
+        </section>
+
+        <!-- HƯỚNG DẪN SỬ DỤNG -->
+
+        <section class="assessment-guide">
+
+          <h3>
+            ✨ Bắt đầu hành trình cùng Qurio
+          </h3>
+
+          <div class="assessment-steps">
+
+            <div class="assessment-step">
+
+              <span class="assessment-step-number">
+                01
+              </span>
+
+              <div>
+
+                <strong>Chọn môn học</strong>
+
+                <p>
+                  Lựa chọn môn bạn muốn đánh giá.
+                </p>
+
+              </div>
+
+            </div>
+
+            <div class="assessment-step">
+
+              <span class="assessment-step-number">
+                02
+              </span>
+
+              <div>
+
+                <strong>Đánh giá năng lực</strong>
+
+                <p>
+                  Hoàn thành bài kiểm tra kiến thức.
+                </p>
+
+              </div>
+
+            </div>
+
+            <div class="assessment-step">
+
+              <span class="assessment-step-number">
+                03
+              </span>
+
+              <div>
+
+                <strong>Phân tích kết quả</strong>
+
+                <p>
+                  Xác định điểm mạnh và kiến thức cần củng cố.
+                </p>
+
+              </div>
+
+            </div>
+
+            <div class="assessment-step">
+
+              <span class="assessment-step-number">
+                04
+              </span>
+
+              <div>
+
+                <strong>Học theo lộ trình</strong>
+
+                <p>
+                  Luyện tập theo đề xuất cá nhân hóa.
+                </p>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- =====================================
+             HỒ SƠ NĂNG LỰC ĐA MÔN
+        ===================================== -->
+
+        <section class="multi-dashboard panel"
+                 id="multiDashboard">
+
+          <div class="panel-head">
+
+            <div>
+
+              <span class="section-tag">
+                HỒ SƠ NĂNG LỰC ĐA MÔN
+              </span>
+
+              <h2>
+                🌐 Bức tranh học tập tổng thể
+              </h2>
+
+              <p>
+                Tổng hợp kết quả đánh giá của các môn
+                trên cùng một hồ sơ. Nhấn vào từng môn
+                để khám phá năng lực và lộ trình học tập.
+              </p>
+
+            </div>
+
+            <div class="multi-grade-control">
+
+  <label for="multiGrade">
+    Khối lớp
+  </label>
+
+  <select id="multiGrade">
+
+    <option value="10">Khối 10</option>
+
+    <option value="11" selected>Khối 11</option>
+
+    <option value="12">Khối 12</option>
+
+  </select>
+
+</div>
+
+          </div>
+
+          <div class="multi-stats">
+
+            <article>
+
+              <small>
+                Năng lực đa môn ước lượng
+              </small>
+
+              <strong id="multiAverage">—</strong>
+
+            </article>
+
+            <article>
+
+              <small>
+                Môn đã đánh giá
+              </small>
+
+              <strong id="multiAssessed">
+                0/8
+              </strong>
+
+            </article>
+
+            <article>
+
+              <small>
+                Chủ đề cần ưu tiên
+              </small>
+
+              <strong id="multiWeak">—</strong>
+
+            </article>
+
+          </div>
+
+          <div id="multiSubjects"
+               class="multi-subjects">
+          </div>
+
+          <div class="multi-columns">
+
+            <div>
+
+              <h3>
+                🧭 Bản đồ năng lực liên môn
+              </h3>
+
+              <div id="multiMapEmpty"
+                   class="assessment-empty small">
+
+                <span class="empty-symbol">
+                  🌐
+                </span>
+
+                <p>
+                  Hãy đánh giá ít nhất một môn
+                  để tạo bản đồ năng lực đa môn.
+                </p>
+
+              </div>
+
+              <div class="multi-map"
+                   id="multiMap"
+                   hidden>
+              </div>
+
+            </div>
+
+            <div>
+
+              <h3>
+                ✨ Lộ trình ưu tiên đa môn
+              </h3>
+
+              <p class="multi-caption">
+                Các nội dung cần ưu tiên
+                theo kết quả học tập.
+              </p>
+
+              <div id="multiJourney"
+                   class="multi-journey">
+              </div>
+
+            </div>
+
+          </div>
+
+          <p class="multi-hint">
+            Kết quả được cập nhật sau khi bạn
+            hoàn thành các bài đánh giá năng lực.
+          </p>
+
+        </section>
+
+        <!-- =====================================
+             PHÁT HIỆN LỖI SAI
+        ===================================== -->
+
+        <section class="panel diag-panel"
+                 id="diagnosticPanel">
+
+          <div class="panel-head">
+
+            <div>
+
+              <span class="section-tag">
+                PHÁT HIỆN LỖI SAI TỰ ĐỘNG
+              </span>
+
+              <h2>
+                🔎 Qurio theo dõi kiến thức cần củng cố
+              </h2>
+
+              <p>
+                Khi bạn luyện tập, hệ thống ghi nhận
+                những câu sai theo chủ đề và đề xuất
+                bài đánh giá chuyên sâu nếu có đủ dấu hiệu.
+              </p>
+
+            </div>
+
+            <span class="diag-pill"
+                  id="diagStatus">
+              Đang theo dõi
+            </span>
+
+          </div>
+
+          <div class="diag-layout">
+
+            <div class="diag-alert"
+                 id="diagAlert"
+                 aria-live="polite">
+
+              <strong>
+                Khám phá kiến thức cần củng cố
+              </strong>
+
+              <p>
+                Hãy làm bài luyện tập Toán 11.
+                Bạn cũng có thể chủ động làm bài
+                đánh giá chuyên sâu Công thức lượng giác.
+              </p>
+
+            </div>
+
+            <div class="diag-side">
+
+              <h3>
+                📐 Công thức lượng giác
+              </h3>
+
+              <p id="diagMetrics">
+                Qurio sẽ phân tích các bài luyện tập
+                của bạn.
+              </p>
+
+              <button class="primary"
+                      type="button"
+                      id="diagStart">
+
+                Làm bài đánh giá chuyên sâu →
+
+              </button>
+
+            </div>
+
+          </div>
+
+          <div id="diagSkillMap"
+               class="diag-skill-map"
+               hidden>
+          </div>
+
+        </section>
+
+        <!-- =====================================
+             MỤC TIÊU VÀ LỊCH SỬ
+        ===================================== -->
+
+        <section class="panel control-panel">
+
+          <div class="panel-head">
+
+            <div>
+
+              <span class="section-tag">
+                TRUNG TÂM HỌC TẬP
+              </span>
+
+              <h2>
+                🎯 Mục tiêu và lịch sử học tập
+              </h2>
+
+              <p>
+                Đặt mục tiêu, xem tiến bộ, luyện tập
+                và sao lưu kết quả ngay trên thiết bị.
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="control-grid">
+
+            <label>
+
+              Mục tiêu năng lực (%)
+
+              <input type="number"
+                     id="goalScore"
+                     min="60"
+                     max="100"
+                     value="80">
+
+            </label>
+
+            <label>
+
+              Thời gian học mỗi ngày (phút)
+
+              <input type="number"
+                     id="goalMinutes"
+                     min="10"
+                     max="240"
+                     value="30">
+
+            </label>
+
+            <button class="primary"
+                    id="saveGoal"
+                    type="button">
+
+              Lưu mục tiêu
+
+            </button>
+
+            <button class="outline-action"
+                    id="exportData"
+                    type="button">
+
+              Xuất dữ liệu JSON
+
+            </button>
+
+            <label class="outline-action import-label">
+
+              Nhập dữ liệu JSON
+
+              <input type="file"
+                     id="importData"
+                     accept=".json,application/json"
+                     hidden>
+
+            </label>
+
+          </div>
+
+          <div id="goalNotice"
+               class="goal-notice">
+          </div>
+
+          <div class="history-head">
+
+            <h3>
+              📈 Lịch sử đánh giá
+            </h3>
+
+            <button class="outline-action"
+                    id="resetSubject"
+                    type="button">
+
+              Xóa dữ liệu môn đang chọn
+
+            </button>
+
+          </div>
+
+          <div id="historyList"
+               class="history-list">
+          </div>
+
+        </section>
+
+        <!-- =====================================
+             HÀNH TRÌNH HỌC TẬP
+        ===================================== -->
+
+        <div class="road-toolbar"
+             id="learningJourneySection">
+
+          <div>
+
+            <h2>
+              Hành trình học tập
+            </h2>
+
+            <p>
+              Chọn môn học để xem bản đồ năng lực
+              và lộ trình học tập tương ứng.
+            </p>
+
+          </div>
+
+          <div class="filters">
+
+            <label>
+
+              Khối
+
+              <select id="grade">
+  <option value="10">Khối 10</option>
+  <option value="11" selected>Khối 11</option>
+  <option value="12">Khối 12</option>
 </select>
-<option value="math">📐 Toán học</option><option value="physics">⚡ Vật lý</option><option value="informatics">💻 Tin học</option></select></label></div></div><div id="unsupported" class="notice" hidden>Hiện bài đánh giá dành cho Khối 11. Hãy chọn Khối 11 để tiếp tục.</div><div class="stats"><article class="stat"><span class="stat-icon purple">◈</span><small>Năng lực trung bình</small><strong id="average">—</strong><p>Dựa trên các chủ đề đã đánh giá</p></article><article class="stat"><span class="stat-icon red">◎</span><small>Chủ đề cần ưu tiên</small><strong id="weak">—</strong><p>Mức thành thạo dưới 60%</p></article><article class="stat"><span class="stat-icon green">✓</span><small>Chặng đã hoàn thành</small><strong id="completed">—</strong><p>Mức thành thạo từ 80%</p></article><article class="stat"><span class="stat-icon amber">✧</span><small>Trạng thái lộ trình</small><strong class="status" id="state">Chờ đánh giá</strong><p>Cập nhật theo kết quả mới</p></article></div><div class="road-grid"><section class="panel map-panel"><div class="panel-head"><div><span class="section-tag">PHÂN TÍCH NĂNG LỰC</span><h2>🧠 Bản đồ kiến thức</h2><p>Chọn một chủ đề để xem phân tích chi tiết.</p></div></div><div id="mapEmpty" class="assessment-empty"><span class="empty-symbol">🧠</span><h3>Khám phá bản đồ năng lực của bạn</h3><p>Hãy bắt đầu từ bài đánh giá năng lực. Sau khi nộp bài, Qurio sẽ tự động hiển thị sơ đồ kiến thức và lộ trình cá nhân hóa ngay tại đây.</p><button type="button" class="primary" id="emptyStart">Bắt đầu đánh giá năng lực →</button></div><div id="mapResult" hidden><div class="legend"><span><i class="dot green"></i>Vững ≥80%</span><span><i class="dot yellow"></i>Củng cố 60–79%</span><span><i class="dot red"></i>Ưu tiên &lt;60%</span><span><i class="dot gray"></i>Chưa đánh giá</span></div><div class="graph" id="graph"><svg id="edges" viewBox="0 0 600 310" preserveAspectRatio="none" aria-hidden="true"></svg><div class="graph-center">Q<span>Qurio</span></div><div id="graphNodes"></div></div><div class="detail" id="topicDetail" aria-live="polite"></div></div></section><section class="panel journey-panel"><div class="panel-head"><div><span class="section-tag">LỘ TRÌNH CÁ NHÂN</span><h2>🚀 Các chặng học tập</h2><p>Thứ tự được cập nhật sau mỗi lần đánh giá.</p></div></div><div id="journeyEmpty" class="assessment-empty small"><span class="empty-symbol">🗺️</span><h3>Hành trình học tập của bạn</h3><p>Qurio sẽ xây dựng các chặng học sau khi bạn hoàn thành bài đánh giá.</p></div><div id="journey" class="journey" hidden></div><div id="practiceArea" class="practice-area" hidden><h3>📚 Luyện tập theo lộ trình</h3><p id="practiceDescription"></p><button class="primary" id="practiceButton">Luyện tập chủ đề ưu tiên →</button></div></section></div><div class="road-bottom"><section class="panel recommendation"><span class="section-tag">✦ QURIO GỢI Ý</span><h2 id="recommendTitle">Bắt đầu từ bài đánh giá năng lực</h2><p id="recommendText">Làm bài kiểm tra để Qurio xác định chủ đề cần ưu tiên.</p><button class="primary" id="recommendAction">Bắt đầu đánh giá →</button><button id="roadmapAi" type="button">Gợi ý lộ trình bằng AI</button>
-<p id="roadmapAiResult" role="status" style="white-space:pre-wrap"></p></section><section class="panel why"><span class="section-tag">MINH BẠCH THUẬT TOÁN</span><h2>💡 Vì sao Qurio đề xuất bài học này?</h2><p id="explain">Qurio phân tích kết quả từng chủ đề và xem xét kiến thức tiên quyết. Kết quả được tổng hợp từ các bài đánh giá và quá trình luyện tập.</p><div class="why-chips"><span>✓ Điểm thành thạo</span><span>✓ Kiến thức nền</span><span>✓ Lịch sử đánh giá</span></div></section></div></div></main></div></div><div id="qurio-footer-mount"></div><div class="modal" id="testModal" hidden><div class="modal-backdrop" id="modalBackdrop"></div><section class="test-dialog" role="dialog" aria-modal="true" aria-labelledby="testTitle"><div class="test-head"><div><span class="section-tag">ĐÁNH GIÁ NĂNG LỰC</span><h2 id="testTitle">Bài kiểm tra</h2><p>Hoàn thành bài để Qurio phân tích năng lực của bạn</p></div><button id="closeTest" class="close-btn" aria-label="Đóng">✕</button></div><div class="test-body" id="questions"></div><div class="test-foot"><span id="testCount">0/10 câu đã trả lời</span><button class="primary" id="submitTest">Nộp bài & phân tích →</button></div></section></div><div class="modal" id="feedbackModal" hidden><div class="modal-backdrop" id="feedbackBackdrop"></div><section class="test-dialog feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle"><div class="test-head"><div><span class="section-tag">KẾT QUẢ ĐÁNH GIÁ</span><h2 id="feedbackTitle">Phân tích bài làm</h2></div><button class="close-btn" id="closeFeedback" aria-label="Đóng">✕</button></div><div id="feedbackContent" class="test-body"></div><div class="test-foot"><button class="primary" id="viewMap">Xem bản đồ năng lực →</button></div></section></div><div class="modal" id="diagModal" hidden><div class="modal-backdrop" id="diagBackdrop"></div><section class="test-dialog" role="dialog" aria-modal="true" aria-labelledby="diagTitle"><div class="test-head"><div><span class="section-tag">ĐÁNH GIÁ CHUYÊN SÂU · TOÁN 11</span><h2 id="diagTitle">Công thức lượng giác</h2><p>12 câu hỏi theo 4 nhóm kỹ năng · Kết quả cập nhật bản đồ năng lực</p></div><button class="close-btn" id="diagClose" aria-label="Đóng">✕</button></div><div id="diagQuestions" class="test-body"></div><div class="test-foot"><span id="diagProgress">0/12 câu đã trả lời</span><button class="primary" id="diagSubmit">Nộp bài & phân tích →</button></div></section></div><div class="modal" id="diagResultModal" hidden><div class="modal-backdrop" id="diagResultBackdrop"></div><section class="test-dialog feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="diagResultTitle"><div class="test-head"><div><span class="section-tag">PHÂN TÍCH THEO KỸ NĂNG</span><h2 id="diagResultTitle">Kết quả đánh giá chuyên sâu</h2></div><button class="close-btn" id="diagResultClose" aria-label="Đóng">✕</button></div><div id="diagResultBody" class="test-body"></div><div class="test-foot"><button class="primary" id="diagViewMap">Xem bản đồ năng lực →</button></div></section></div><div id="roadToast" role="status" aria-live="polite"></div><script defer src="../../Chung/chung.js"></script><script defer src="../../Chung/qurio-connect.js"></script>
+
+            </label>
+
+            <label>
+
+              Môn học
+
+              <select id="subject">
+
+                <option value="math">
+                  📐 Toán học
+                </option>
+
+                <option value="physics">
+                  ⚡ Vật lý
+                </option>
+
+                <option value="informatics">
+                  💻 Tin học
+                </option>
+
+                <option value="chemistry">
+                  🧪 Hóa học
+                </option>
+
+                <option value="biology">
+                  🧬 Sinh học
+                </option>
+
+                <option value="english">
+                  🇬🇧 Tiếng Anh
+                </option>
+
+                <option value="history">
+                  📜 Lịch sử
+                </option>
+
+                <option value="geography">
+                  🌍 Địa lí
+                </option>
+
+              </select>
+
+            </label>
+
+          </div>
+
+        </div>
+
+        <div id="unsupported"
+             class="notice"
+             hidden>
+
+          Phiên bản hiện tại hỗ trợ đánh giá Khối 11.
+          Ngân hàng câu hỏi các khối khác đang được
+          hoàn thiện.
+
+        </div>
+
+        <!-- THỐNG KÊ NĂNG LỰC -->
+
+        <div class="stats">
+
+          <article class="stat">
+
+            <span class="stat-icon purple">
+              ◈
+            </span>
+
+            <small>
+              Năng lực trung bình
+            </small>
+
+            <strong id="average">
+              —
+            </strong>
+
+            <p>
+              Dựa trên các chủ đề đã đánh giá
+            </p>
+
+          </article>
+
+          <article class="stat">
+
+            <span class="stat-icon red">
+              ◎
+            </span>
+
+            <small>
+              Chủ đề cần ưu tiên
+            </small>
+
+            <strong id="weak">
+              —
+            </strong>
+
+            <p>
+              Mức thành thạo dưới 60%
+            </p>
+
+          </article>
+
+          <article class="stat">
+
+            <span class="stat-icon green">
+              ✓
+            </span>
+
+            <small>
+              Chặng đã hoàn thành
+            </small>
+
+            <strong id="completed">
+              —
+            </strong>
+
+            <p>
+              Mức thành thạo từ 80%
+            </p>
+
+          </article>
+
+          <article class="stat">
+
+            <span class="stat-icon amber">
+              ✧
+            </span>
+
+            <small>
+              Trạng thái lộ trình
+            </small>
+
+            <strong class="status"
+                    id="state">
+
+              Chờ đánh giá
+
+            </strong>
+
+            <p>
+              Cập nhật theo kết quả mới
+            </p>
+
+          </article>
+
+        </div>
+
+        <!-- =====================================
+             BẢN ĐỒ NĂNG LỰC
+        ===================================== -->
+
+        <div class="road-grid">
+
+          <section class="panel map-panel">
+
+            <div class="panel-head">
+
+              <div>
+
+                <span class="section-tag">
+                  PHÂN TÍCH NĂNG LỰC
+                </span>
+
+                <h2>
+                  🧠 Bản đồ kiến thức
+                </h2>
+
+                <p>
+                  Chọn một chủ đề để xem phân tích chi tiết.
+                </p>
+
+              </div>
+
+            </div>
+
+            <div id="mapEmpty"
+                 class="assessment-empty">
+
+              <span class="empty-symbol">
+                🧠
+              </span>
+
+              <h3>
+                Khám phá bản đồ năng lực của bạn
+              </h3>
+
+              <p>
+                Hãy bắt đầu từ bài đánh giá năng lực.
+                Sau khi nộp bài, Qurio sẽ hiển thị
+                sơ đồ kiến thức và lộ trình cá nhân hóa.
+              </p>
+
+              <button type="button"
+                      class="primary"
+                      id="emptyStart">
+
+                Bắt đầu đánh giá năng lực →
+
+              </button>
+
+            </div>
+
+            <div id="mapResult" hidden>
+
+              <div class="legend">
+
+                <span>
+                  <i class="dot green"></i>
+                  Vững ≥80%
+                </span>
+
+                <span>
+                  <i class="dot yellow"></i>
+                  Củng cố 60–79%
+                </span>
+
+                <span>
+                  <i class="dot red"></i>
+                  Ưu tiên &lt;60%
+                </span>
+
+                <span>
+                  <i class="dot gray"></i>
+                  Chưa đánh giá
+                </span>
+
+              </div>
+
+              <div class="graph"
+                   id="graph">
+
+                <svg id="edges"
+                     viewBox="0 0 600 310"
+                     preserveAspectRatio="none"
+                     aria-hidden="true">
+                </svg>
+
+                <div class="graph-center">
+
+                  Q
+
+                  <span>
+                    Qurio
+                  </span>
+
+                </div>
+
+                <div id="graphNodes"></div>
+
+              </div>
+
+              <div class="detail"
+                   id="topicDetail"
+                   aria-live="polite">
+              </div>
+
+            </div>
+
+          </section>
+
+          <!-- LỘ TRÌNH CÁ NHÂN -->
+
+          <section class="panel journey-panel">
+
+            <div class="panel-head">
+
+              <div>
+
+                <span class="section-tag">
+                  LỘ TRÌNH CÁ NHÂN
+                </span>
+
+                <h2>
+                  🚀 Các chặng học tập
+                </h2>
+
+                <p>
+                  Thứ tự được cập nhật sau
+                  mỗi lần đánh giá.
+                </p>
+
+              </div>
+
+            </div>
+
+            <div id="journeyEmpty"
+                 class="assessment-empty small">
+
+              <span class="empty-symbol">
+                🗺️
+              </span>
+
+              <h3>
+                Hành trình học tập của bạn
+              </h3>
+
+              <p>
+                Qurio sẽ xây dựng các chặng học
+                sau khi bạn hoàn thành bài đánh giá.
+              </p>
+
+            </div>
+
+            <div id="journey"
+                 class="journey"
+                 hidden>
+            </div>
+
+            <div id="practiceArea"
+                 class="practice-area"
+                 hidden>
+
+              <h3>
+                📚 Luyện tập theo lộ trình
+              </h3>
+
+              <p id="practiceDescription"></p>
+
+              <button class="primary"
+                      id="practiceButton"
+                      type="button">
+
+                Luyện tập chủ đề ưu tiên →
+
+              </button>
+
+            </div>
+
+          </section>
+
+        </div>
+
+        <!-- =====================================
+             ĐỀ XUẤT VÀ GIẢI THÍCH
+        ===================================== -->
+
+        <div class="road-bottom">
+
+          <section class="panel recommendation">
+
+            <span class="section-tag">
+              ✦ QURIO GỢI Ý
+            </span>
+
+            <h2 id="recommendTitle">
+              Bắt đầu từ bài đánh giá năng lực
+            </h2>
+
+            <p id="recommendText">
+              Làm bài kiểm tra để Qurio xác định
+              chủ đề cần ưu tiên.
+            </p>
+
+            <button class="primary"
+                    id="recommendAction"
+                    type="button">
+
+              Bắt đầu đánh giá →
+
+            </button>
+
+            <button id="roadmapAi"
+                    class="outline-action"
+                    type="button">
+
+              ✦ Gợi ý lộ trình bằng AI
+
+            </button>
+
+            <p id="roadmapAiResult"
+               role="status"
+               style="white-space:pre-wrap">
+            </p>
+
+          </section>
+
+          <section class="panel why">
+
+            <span class="section-tag">
+              MINH BẠCH THUẬT TOÁN
+            </span>
+
+            <h2>
+              💡 Vì sao Qurio đề xuất bài học này?
+            </h2>
+
+            <p id="explain">
+
+              Qurio phân tích kết quả từng chủ đề
+              và xem xét kiến thức tiên quyết.
+              Kết quả được tổng hợp từ các bài
+              đánh giá và quá trình luyện tập.
+
+            </p>
+
+            <div class="why-chips">
+
+              <span>
+                ✓ Điểm thành thạo
+              </span>
+
+              <span>
+                ✓ Kiến thức nền
+              </span>
+
+              <span>
+                ✓ Lịch sử đánh giá
+              </span>
+
+            </div>
+
+          </section>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+
+<div id="qurio-footer-mount"></div>
+
+<!-- =====================================
+     HỘP THOẠI CHỌN MÔN VÀ KHỐI
+===================================== -->
+
+<dialog class="setup-dialog"
+        id="assessmentSetup"
+        aria-labelledby="setupTitle">
+
+  <div class="test-head">
+
+    <div>
+
+      <span class="section-tag">
+        QURIO ADAPTIVE LEARNING
+      </span>
+
+      <h2 id="setupTitle">
+        Thiết lập bài đánh giá
+      </h2>
+
+      <p>
+        Lựa chọn môn học để bắt đầu.
+      </p>
+
+    </div>
+
+    <button class="close-btn"
+            id="closeSetup"
+            aria-label="Đóng"
+            type="button">
+
+      ✕
+
+    </button>
+
+  </div>
+
+  <div class="setup-field">
+
+    <label for="setupGrade">
+      Khối lớp
+    </label>
+
+    <select id="setupGrade">
+  <option value="10">Khối 10</option>
+  <option value="11" selected>Khối 11</option>
+  <option value="12">Khối 12</option>
+</select>
+
+  </div>
+
+  <div class="setup-field">
+
+    <label for="setupSubject">
+      Môn học
+    </label>
+
+    <select id="setupSubject">
+
+      <option value="math">📐 Toán học</option>
+      <option value="physics">⚡ Vật lý</option>
+      <option value="informatics">💻 Tin học</option>
+      <option value="chemistry">🧪 Hóa học</option>
+      <option value="biology">🧬 Sinh học</option>
+      <option value="english">🇬🇧 Tiếng Anh</option>
+      <option value="history">📜 Lịch sử</option>
+      <option value="geography">🌍 Địa lí</option>
+
+    </select>
+
+  </div>
+
+  <div class="setup-notice">
+
+    ✦ Qurio sẽ phân tích kết quả của bạn
+    theo từng chủ đề và xây dựng lộ trình
+    học tập phù hợp sau khi nộp bài.
+
+  </div>
+
+  <div class="test-foot">
+
+    <button class="primary"
+            id="confirmSetup"
+            type="button">
+
+      Bắt đầu đánh giá →
+
+    </button>
+
+  </div>
+
+</dialog>
+
+<!-- =====================================
+     HỘP THOẠI LÀM BÀI
+===================================== -->
+
+<div class="modal"
+     id="testModal"
+     hidden>
+
+  <div class="modal-backdrop"
+       id="modalBackdrop">
+  </div>
+
+  <section class="test-dialog"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="testTitle">
+
+    <div class="test-head">
+
+      <div>
+
+        <span class="section-tag">
+          ĐÁNH GIÁ NĂNG LỰC
+        </span>
+
+        <h2 id="testTitle">
+          Bài kiểm tra
+        </h2>
+
+        <p>
+          Hoàn thành bài để Qurio phân tích
+          năng lực của bạn.
+        </p>
+
+      </div>
+
+      <button class="close-btn"
+              id="closeTest"
+              aria-label="Đóng"
+              type="button">
+
+        ✕
+
+      </button>
+
+    </div>
+
+    <div class="test-body"
+         id="questions">
+    </div>
+
+    <div class="test-foot">
+
+      <span id="testCount">
+        0/10 câu đã trả lời
+      </span>
+
+      <button class="primary"
+              id="submitTest"
+              type="button">
+
+        Nộp bài &amp; phân tích →
+
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- =====================================
+     KẾT QUẢ ĐÁNH GIÁ
+===================================== -->
+
+<div class="modal"
+     id="feedbackModal"
+     hidden>
+
+  <div class="modal-backdrop"
+       id="feedbackBackdrop">
+  </div>
+
+  <section class="test-dialog feedback-dialog"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="feedbackTitle">
+
+    <div class="test-head">
+
+      <div>
+
+        <span class="section-tag">
+          KẾT QUẢ ĐÁNH GIÁ
+        </span>
+
+        <h2 id="feedbackTitle">
+          Phân tích bài làm
+        </h2>
+
+      </div>
+
+      <button class="close-btn"
+              id="closeFeedback"
+              aria-label="Đóng"
+              type="button">
+
+        ✕
+
+      </button>
+
+    </div>
+
+    <div id="feedbackContent"
+         class="test-body">
+    </div>
+
+    <div class="test-foot">
+
+      <button class="primary"
+              id="viewMap"
+              type="button">
+
+        Xem bản đồ năng lực →
+
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- =====================================
+     ĐÁNH GIÁ CHUYÊN SÂU
+===================================== -->
+
+<div class="modal"
+     id="diagModal"
+     hidden>
+
+  <div class="modal-backdrop"
+       id="diagBackdrop">
+  </div>
+
+  <section class="test-dialog"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="diagTitle">
+
+    <div class="test-head">
+
+      <div>
+
+        <span class="section-tag">
+          ĐÁNH GIÁ CHUYÊN SÂU · TOÁN 11
+        </span>
+
+        <h2 id="diagTitle">
+          Công thức lượng giác
+        </h2>
+
+        <p>
+          12 câu hỏi theo 4 nhóm kỹ năng ·
+          Kết quả cập nhật bản đồ năng lực
+        </p>
+
+      </div>
+
+      <button class="close-btn"
+              id="diagClose"
+              aria-label="Đóng"
+              type="button">
+
+        ✕
+
+      </button>
+
+    </div>
+
+    <div id="diagQuestions"
+         class="test-body">
+    </div>
+
+    <div class="test-foot">
+
+      <span id="diagProgress">
+        0/12 câu đã trả lời
+      </span>
+
+      <button class="primary"
+              id="diagSubmit"
+              type="button">
+
+        Nộp bài &amp; phân tích →
+
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- KẾT QUẢ CHUYÊN SÂU -->
+
+<div class="modal"
+     id="diagResultModal"
+     hidden>
+
+  <div class="modal-backdrop"
+       id="diagResultBackdrop">
+  </div>
+
+  <section class="test-dialog feedback-dialog"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="diagResultTitle">
+
+    <div class="test-head">
+
+      <div>
+
+        <span class="section-tag">
+          PHÂN TÍCH THEO KỸ NĂNG
+        </span>
+
+        <h2 id="diagResultTitle">
+          Kết quả đánh giá chuyên sâu
+        </h2>
+
+      </div>
+
+      <button class="close-btn"
+              id="diagResultClose"
+              aria-label="Đóng"
+              type="button">
+
+        ✕
+
+      </button>
+
+    </div>
+
+    <div id="diagResultBody"
+         class="test-body">
+    </div>
+
+    <div class="test-foot">
+
+      <button class="primary"
+              id="diagViewMap"
+              type="button">
+
+        Xem bản đồ năng lực →
+
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- THÔNG BÁO -->
+
+<div id="roadToast"
+     role="status"
+     aria-live="polite">
+</div>
+
+<!-- =====================================
+     KẾT NỐI HỆ THỐNG QURIO
+===================================== -->
+
+
+<script defer src="../../Chung/chung.js"></script>
+
+<script defer src="../../Chung/qurio-connect.js"></script>
 
 <script defer src="../../Chung/qurio-learning-sync.js"></script>
 
-<script>
-(() => {
-  const STORAGE_KEY = "qurio_ai_latest_advice";
+<script defer src="../../Chung/qurio-tutorial.js"></script>
 
-  function saveAIResult() {
-    const output = document.getElementById("roadmapAiResult");
-    if (!output) return;
-
-    const content = output.textContent.trim();
-
-    if (
-      !content ||
-      content.length < 80 ||
-      /đang tạo|đang phân tích|không tạo được|HTTP 403|lỗi kết nối/i.test(content)
-    ) return;
-
-    const subjectSelect = document.getElementById("subject");
-    const subjectName = subjectSelect?.selectedOptions[0]?.textContent
-      ?.trim() || "Học tập";
-
-    const data = {
-      subject: subjectName,
-      advice: content,
-      updatedAt: new Date().toISOString()
-    };
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(data)
-    );
-
-    let link = document.getElementById("aiProgressLink");
-
-    if (!link) {
-      link = document.createElement("a");
-      link.id = "aiProgressLink";
-      link.href = "../Tiến Độ/tien-do.html#qurio-ai-advice";
-      link.textContent = "📊 Xem đề xuất trong Tiến độ →";
-      link.style.cssText = `
-        display:inline-block;
-        margin-top:15px;
-        padding:12px 18px;
-        border-radius:12px;
-        background:#7047df;
-        color:#fff;
-        text-decoration:none;
-        font-weight:700;
-      `;
-      output.insertAdjacentElement("afterend", link);
-    }
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    const output = document.getElementById("roadmapAiResult");
-    if (!output) return;
-
-    const observer = new MutationObserver(saveAIResult);
-
-    observer.observe(output, {
-      childList: true,
-      characterData: true,
-      subtree: true
-    });
-
-    saveAIResult();
-  });
-})();
-</script>
-
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  const output = document.getElementById("roadmapAiResult");
-  if (!output) return;
-
-  function saveAIAdvice() {
-    const text = output.textContent.trim();
-
-    if (
-      text.length < 80 ||
-      /đang phân tích|đang tạo|không tạo được|HTTP 403|lỗi kết nối/i.test(text)
-    ) return;
-
-    const subject = document.getElementById("subject");
-    const subjectName =
-      subject?.selectedOptions?.[0]?.textContent?.trim()
-      || "Học tập";
-
-    localStorage.setItem(
-      "qurio_ai_latest_advice",
-      JSON.stringify({
-        subject: subjectName,
-        advice: text,
-        updatedAt: new Date().toISOString()
-      })
-    );
-
-    let link = document.getElementById("aiProgressLink");
-
-    if (!link) {
-      link = document.createElement("a");
-      link.id = "aiProgressLink";
-      link.href = "../Tiến Độ/tien-do.html#qurio-ai-advice";
-      link.textContent = "📊 Xem đề xuất trong Tiến độ →";
-      link.style.cssText = `
-        display:inline-block;
-        margin-top:15px;
-        padding:12px 18px;
-        border-radius:12px;
-        background:#7047df;
-        color:white;
-        font-weight:700;
-        text-decoration:none;
-      `;
-      output.insertAdjacentElement("afterend", link);
-    }
-  }
-
-  const observer = new MutationObserver(saveAIAdvice);
-
-  observer.observe(output, {
-    childList: true,
-    characterData: true,
-    subtree: true
-  });
-
-  saveAIAdvice();
-});
-</script>
-
-</body></html>
+</body>
+</html>

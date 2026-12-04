@@ -136,3 +136,171 @@ body > .roadmap-shell.app + footer.qurio-footer .qurio-footer-top {
   overflow-wrap: anywhere;
   margin-top: 15px;
 }
+/* =====================================
+   QURIO - MULTI GRADE SELECTOR
+===================================== */
+
+.multi-grade-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.multi-grade-control label {
+  color: #786b94;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.multi-grade-control select {
+  min-width: 125px;
+  padding: 11px 16px;
+  border: 1px solid #dfd4fa;
+  border-radius: 12px;
+  background: #f6f1ff;
+  color: #7047df;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.multi-grade-control select:hover {
+  background: #eee5ff;
+  border-color: #b69af2;
+}
+
+.multi-grade-control select:focus {
+  border-color: #7047df;
+  box-shadow: 0 0 0 3px #7047df15;
+}
+
+@media (max-width: 600px) {
+
+  .multi-grade-control {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 12px;
+  }
+
+  .multi-grade-control select {
+    flex: 1;
+  }
+
+}
+
+/* =====================================
+   QURIO - ADAPTIVE AI PRACTICE
+===================================== */
+
+#qurioAdaptiveLoader {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(29, 20, 48, .45);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.qurio-adaptive-loading-card {
+  width: 420px;
+  max-width: 100%;
+  padding: 36px 30px;
+  border-radius: 25px;
+  background: white;
+  box-shadow: 0 20px 80px rgba(45, 27, 78, .2);
+  text-align: center;
+  animation: qurioAdaptiveAppear .25s ease;
+}
+
+.qurio-adaptive-spinner {
+  width: 58px;
+  height: 58px;
+  border: 5px solid #ede6ff;
+  border-top-color: #7950df;
+  border-radius: 50%;
+  margin: 0 auto 24px;
+  animation: qurioAdaptiveSpin .8s linear infinite;
+}
+
+.qurio-adaptive-loading-card h3 {
+  color: #38265c;
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+
+.qurio-adaptive-loading-card p {
+  color: #8b7fa1;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.qurio-adaptive-loading-card strong {
+  display: block;
+  padding: 13px;
+  margin-top: 20px;
+  background: #f3edff;
+  color: #7047df;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.qurio-adaptive-loading-card small {
+  display: block;
+  margin-top: 12px;
+  color: #9887af;
+  font-size: 12px;
+}
+
+.qurio-adaptive-notice {
+  background: linear-gradient(
+    135deg,
+    #f4eeff,
+    #f9f7ff
+  );
+  border: 1px solid #e5d9ff;
+  border-left: 4px solid #7950df;
+  border-radius: 15px;
+  padding: 18px 20px;
+  margin-bottom: 22px;
+}
+
+.qurio-adaptive-notice strong {
+  color: #7047df;
+  font-size: 14px;
+}
+
+.qurio-adaptive-notice p {
+  color: #64537f;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 9px 0;
+}
+
+.qurio-adaptive-notice small {
+  color: #8c7ba5;
+  font-size: 11px;
+}
+
+@keyframes qurioAdaptiveSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes qurioAdaptiveAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
